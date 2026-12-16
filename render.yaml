@@ -1,0 +1,12 @@
+# Blueprint do Render: cria o servidor multiplayer como Web Service gratuito.
+# No Render: New > Blueprint, conecte o repositório do GitHub com esta pasta
+# e confirme. O plano Free não pede cartão.
+services:
+  - type: web
+    name: pryx
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
