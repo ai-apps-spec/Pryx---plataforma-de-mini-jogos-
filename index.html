@@ -10,7 +10,7 @@
     <!-- ALTERAÇÃO (atualizador automático): versão embutida desta página.
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada e aplica a versão mais nova sozinho. -->
-    <meta name="pryx-version" content="1.0.4" />
+    <meta name="pryx-version" content="1.1.0" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -371,6 +371,21 @@
         box-shadow:0 8px 20px rgba(74,222,128,.4);pointer-events:none;white-space:nowrap;
       }
       .mp-badge[hidden]{display:none}
+      /* ALTERAÇÃO (mini jogos online): placar ao vivo da sala, dentro da
+         placa do hub — compacto para caber no celular sem cobrir o jogo */
+      .mp-scoreboard{margin-top:8px;border-top:1px solid rgba(255,255,255,.16);padding-top:7px}
+      .mp-scoreboard[hidden]{display:none}
+      .mp-score-head{display:flex;align-items:baseline;gap:8px;color:#a3e635;font-weight:900;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+      .mp-score-head span:last-child{margin-left:auto;color:#c6cbf0;letter-spacing:0;text-transform:none;font-size:.76rem}
+      .mp-scoreboard ol{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:3px}
+      .mp-scoreboard li{display:flex;align-items:baseline;gap:8px;font-size:.84rem;font-weight:700;color:#eef0ff;line-height:1.3}
+      .mp-scoreboard li .mp-score-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+      .mp-scoreboard li .mp-score-val{margin-left:auto;color:var(--coin);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.8rem}
+      .mp-scoreboard li.me{color:#a3e635}
+      .mp-scoreboard li.done .mp-score-val{color:#4ade80}
+      /* ALTERAÇÃO (mini jogos online): nos jogos o feed do chat desce para
+         acima do joystick, sem ficar atrás da placa com o placar */
+      .hub-card.in-game .mp-feed{top:auto;bottom:calc(148px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
       .mp-feed{
         position:absolute;left:14px;top:126px;z-index:5;display:flex;flex-direction:column;gap:6px;
         width:min(340px,60vw);pointer-events:none;
@@ -518,6 +533,10 @@
         .hub-hint{display:none}
         /* ALTERAÇÃO: multiplayer no celular — feed abaixo da placa */
         .mp-feed{top:152px;left:10px;width:min(300px,62vw)}
+        /* ALTERAÇÃO (mini jogos online): placar enxuto no celular */
+        .mp-scoreboard li{font-size:.78rem}
+        .mp-scoreboard li:nth-child(n+6){display:none}
+        .hub-card.in-game .mp-feed{bottom:calc(140px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
         /* ALTERAÇÃO: chat sobreposto no celular — cabe na tela com o teclado aberto */
         .hub-chat-btn{width:46px;height:46px}
         .mp-chat-panel{width:min(320px,calc(100vw - 24px));max-height:min(380px,54dvh);padding:12px}
@@ -624,6 +643,11 @@
               <b id="hub-title">Praça Central</b>
               <span id="hub-objective">Explore a praça e entre em um portal para jogar.</span>
               <span class="hub-status" id="hub-status"></span>
+              <!-- ALTERAÇÃO (mini jogos online): placar ao vivo de quem está na mesma sala -->
+              <div class="mp-scoreboard" id="mp-scoreboard" hidden aria-live="polite">
+                <div class="mp-score-head"><span id="mp-score-title">Online</span><span id="mp-score-count"></span></div>
+                <ol id="mp-score-list"></ol>
+              </div>
             </div>
             <div class="hub-tools">
               <!-- ALTERAÇÃO: contador de jogadores online sobre o hub -->
@@ -643,20 +667,20 @@
                   </svg>
                   <span class="hub-chat-badge" id="hub-chat-badge" hidden>0</span>
                 </button>
-                <section class="mp-chat-panel" id="mp-chat-panel" hidden aria-label="Chat da praça">
+                <section class="mp-chat-panel" id="mp-chat-panel" hidden aria-label="Chat">
                   <div class="mp-chat-head">
-                    <h3>Chat da praça</h3>
+                    <h3 id="mp-chat-title">Chat da praça</h3>
                     <button class="mp-chat-close" id="mp-chat-close" aria-label="Fechar chat" title="Fechar chat">×</button>
                   </div>
                   <div class="mp-chat-list" id="mp-chat-list" aria-live="polite">
-                    <p class="mp-chat-empty" id="mp-chat-empty">Conecte-se ao servidor para conversar com quem estiver na praça.</p>
+                    <p class="mp-chat-empty" id="mp-chat-empty">Conecte-se ao servidor para conversar com quem estiver aqui com você.</p>
                   </div>
                   <form class="mp-chat-form" id="mp-chat-form">
                     <input type="text" id="mp-chat-input" maxlength="200" autocomplete="off" enterkeyhint="send"
                            aria-label="Mensagem do chat" placeholder="Escreva uma mensagem…" />
                     <button class="btn primary" type="submit" id="mp-chat-send">Enviar</button>
                   </form>
-                  <div class="mp-emotes" role="group" aria-label="Emotes no hub">
+                  <div class="mp-emotes" role="group" aria-label="Emotes">
                     <button class="emote" data-hub-emote="acenar">Acenar</button>
                     <button class="emote" data-hub-emote="dancar">Dançar</button>
                     <button class="emote" data-hub-emote="pular">Pular</button>
@@ -715,7 +739,7 @@
       <section class="view" id="view-jogos">
         <div class="games-head">
           <h2>Jogos</h2>
-          <p>Três mini jogos jogáveis agora — entre pelo catálogo ou pelos portais da praça. Vencer rende XP e moedas.</p>
+          <p>Três mini jogos online — entre pelo catálogo ou pelos portais da praça e jogue com quem estiver na mesma sala, com placar ao vivo. Vencer rende XP e moedas.</p>
         </div>
         <div class="games-grid">
           <article class="game-card">
@@ -838,12 +862,12 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.0.4</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.0</p>
             </div>
 
             <div class="side-card">
               <h3>Amigos</h3>
-              <p class="empty">Quem estiver online aparece com você na Praça Central: abra o Hub — a conexão é automática — e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
+              <p class="empty">Quem estiver online aparece com você na Praça Central e dentro dos mini jogos: abra o Hub — a conexão é automática — e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
             </div>
 
             <div class="side-card">
@@ -853,7 +877,7 @@
                 <div><b>Hub 3D para andar com o avatar</b><span class="tag">Disponível</span></div>
                 <div><b>Editor de mapas</b><span class="tag">Em breve</span></div>
                 <div><b>Loja de itens do avatar</b><span class="tag">Em breve</span></div>
-                <div><b>Multiplayer no hub (chat e emotes)</b><span class="tag">Online</span></div>
+                <div><b>Multiplayer no hub e nos mini jogos</b><span class="tag">Online</span></div>
                 <div><b>Contas e progresso no servidor</b><span class="tag">Depois</span></div>
               </div>
             </div>
@@ -901,7 +925,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.0.4";
+        var PRYX_VERSION = "1.1.0";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -2402,11 +2426,46 @@
       var run = { time: 0, timeLeft: 0, finished: false, coinsGot: 0, ringIdx: 0, falls: 0, respawn: null, hudTick: 0 };
       var nameTag = null, nameTagCanvas = null, nameTagTex = null;
       var soundOn = true, audioCtx = null;
+      /* ALTERAÇÃO (mini jogos online): registro único dos jogos e das salas.
+         TODO mini jogo daqui é online automaticamente: ao abrir, o cliente
+         entra na sala "room" dele no servidor (join_room), mostra os outros
+         jogadores da sala como avatares 3D com nome, libera chat/emotes com
+         quem está na sala e monta o placar ao vivo — sem nenhum código
+         multiplayer novo por jogo. Para adicionar um mini jogo no futuro:
+         1) crie a entrada dele aqui com um "room" único e estável;
+         2) monte o cenário dele em startGame (builder do mundo);
+         3) ponha um botão data-play="<id>" no catálogo/portais.
+         Opcional: "onlineState" devolve {progress:0..1, score, label, ...}
+         para o placar mostrar o progresso detalhado; sem ele, o placar
+         mostra o jogador como "Jogando" e presença/chat já funcionam.
+         Salas atuais: "hub" (praça), "parkour", "moedas" e "aneis". */
       var GAME_INFO = {
-        hub: { title: "Praça Central", objective: "Explore a praça, fale com o pessoal e entre em um portal para jogar." },
-        obby: { title: "Parkour Neon", objective: "Pule pelas plataformas sobre a lava e chegue à plataforma dourada!" },
-        moedas: { title: "Caça às Moedas", objective: "Pegue as 15 moedas escondidas pelo jardim antes de o tempo acabar!" },
-        aneis: { title: "Corrida dos Anéis", objective: "Siga o feixe de luz e atravesse os 8 anéis na ordem!" }
+        hub: { title: "Praça Central", room: "hub",
+               objective: "Explore a praça, fale com o pessoal e entre em um portal para jogar." },
+        obby: { title: "Parkour Neon", room: "parkour",
+                objective: "Pule pelas plataformas sobre a lava e chegue à plataforma dourada!",
+                onlineState: function () {
+                  var done = checkpoints.filter(function (cp) { return cp.done; }).length;
+                  var byPos = player.pos ? (6.5 - player.pos.z) / 60.5 : 0;
+                  return { progress: Math.max(done / 2, Math.min(1, Math.max(0, byPos))),
+                           score: done, checkpoint: done, checkpoints: 2, falls: run.falls,
+                           time: run.time,
+                           label: "Checkpoint " + done + "/2 · " + fmtTime(run.time) };
+                } },
+        moedas: { title: "Caça às Moedas", room: "moedas",
+                  objective: "Pegue as 15 moedas escondidas pelo jardim antes de o tempo acabar! Online, quem pega primeiro leva.",
+                  onlineState: function () {
+                    return { progress: run.coinsGot / 15, score: run.coinsGot,
+                             coins: run.coinsGot, time: Math.max(0, 75 - run.timeLeft),
+                             label: run.coinsGot + "/15 moedas · " + Math.max(0, Math.ceil(run.timeLeft)) + "s" };
+                  } },
+        aneis: { title: "Corrida dos Anéis", room: "aneis",
+                 objective: "Siga o feixe de luz e atravesse os 8 anéis na ordem!",
+                 onlineState: function () {
+                   return { progress: run.ringIdx / 8, score: run.ringIdx,
+                            rings: run.ringIdx, time: run.time,
+                            label: "Anéis " + run.ringIdx + "/8 · " + fmtTime(run.time) };
+                 } }
       };
 
       function ensureAudio() {
@@ -2766,7 +2825,7 @@
           [11, 3.45, 6.4], [-13, 3.45, 5.4], [14, 2.3, -6]
         ];
         var coinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.65 });
-        coinPos.forEach(function (p) {
+        coinPos.forEach(function (p, coinId) { /* ALTERAÇÃO: id estável de cada moeda (0..14) */
           var g = new THREE.Group(); g.position.set(p[0], p[1], p[2]);
           var coin = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 26), coinMat);
           coin.rotation.x = Math.PI / 2; coin.castShadow = true; g.add(coin);
@@ -2774,7 +2833,7 @@
             new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.6 }));
           inner.rotation.x = Math.PI / 2; g.add(inner);
           hubGroup.add(g);
-          coinItems.push({ group: g, x: p[0], y: p[1], z: p[2], got: false, phase: Math.random() * 6.28 });
+          coinItems.push({ id: coinId, group: g, x: p[0], y: p[1], z: p[2], got: false, mine: false, phase: Math.random() * 6.28 });
         });
         skyDecor();
         return { spawn: new THREE.Vector3(0, 0, 11.5), heading: Math.PI, camYaw: 0,
@@ -2868,7 +2927,9 @@
         player.vel.set(0, 0, 0); player.velY = 0; player.grounded = true; player.standing = null;
         player.heading = setup.heading; camYaw = setup.camYaw; camPitch = 0.42;
         run = { time: 0, timeLeft: 75, finished: false, coinsGot: 0, ringIdx: 0, falls: 0,
-                respawn: setup.spawn.clone(), hudTick: 0 };
+                respawn: setup.spawn.clone(), hudTick: 0,
+                /* ALTERAÇÃO (moedas online): moedas levadas por outros nesta partida */
+                sharedCoins: false, bestRemoteCoins: 0, bestRemoteName: "" };
         interactTarget = null;
         $("hub-interact").hidden = true;
         $("win-overlay").hidden = true;
@@ -2879,7 +2940,9 @@
         $("hub-restart").hidden = mode === "hub";
         updateHubStatus();
         snapCamera();
-        /* ALTERAÇÃO: outros jogadores só aparecem na praça; nos minijogos avisa "idle" */
+        /* ALTERAÇÃO (mini jogos online): entrar em qualquer mini jogo entra
+           na sala dele; voltar ao hub entra na sala "hub" (genérico, vale
+           para jogos futuros do registro GAME_INFO) */
         mpOnModeChange(mode);
         sfx("click");
       }
@@ -2918,12 +2981,16 @@
         bursts.push({ pts: pts, vels: vels, life: 0 });
       }
       function finishGame(won, title, text) {
+        if (run.finished) return;
         run.finished = true;
         var rewardText = "";
         if (won) {
           game.wins = (game.wins || 0) + 1;
           var elapsed = hubMode === "moedas" ? 75 - run.timeLeft : run.time;
-          var isRecord = !game.records[hubMode] || elapsed < game.records[hubMode];
+          /* ALTERAÇÃO (moedas online): recorde de tempo só vale pegando as
+             15 moedas sozinho; vencer a sala com menos moedas rende o resto */
+          var recordEligible = hubMode !== "moedas" || run.coinsGot >= 15;
+          var isRecord = recordEligible && (!game.records[hubMode] || elapsed < game.records[hubMode]);
           if (isRecord) game.records[hubMode] = Math.round(elapsed * 10) / 10;
           var first = award(hubMode);
           if (!first) { addProgress(15, 10); rewardText = "+15 XP · +10 moedas"; }
@@ -2946,6 +3013,11 @@
         $("win-reward").textContent = rewardText;
         $("win-overlay").hidden = false;
         updateHubStatus();
+        /* ALTERAÇÃO (mini jogos online): avisa a sala que terminei (placar
+           dos outros marca "terminou" e mostra o aviso de quem venceu) */
+        mpSendGameEvent("finish", { won: !!won,
+          time: Math.round((hubMode === "moedas" ? 75 - run.timeLeft : run.time) * 10) / 10 });
+        mpRenderScoreboard();
       }
 
       function groundHeightAt(x, z, feetY) {
@@ -3049,6 +3121,7 @@
               run.respawn.set(cp.x, cp.top, cp.z);
               toast("Checkpoint " + (cp.idx + 1) + " alcançado!");
               sfx("checkpoint");
+              mpSendProgress(); /* ALTERAÇÃO: placar da sala atualiza na hora */
             }
           });
           if (player.pos.y < -2.6) {
@@ -3056,6 +3129,7 @@
             sfx("fall");
             toast("Você caiu na lava! Voltando ao checkpoint…");
             respawnPlayer();
+            mpSendProgress();
           }
           var f = hubWorld.finish;
           if (f && Math.hypot(player.pos.x - f.x, player.pos.z - f.z) < f.r && Math.abs(player.pos.y - f.top) < 1.8) {
@@ -3068,13 +3142,20 @@
             if (cn.got) return;
             var d = Math.hypot(player.pos.x - cn.x, player.pos.z - cn.z);
             if (d < 1.15 && Math.abs(player.pos.y + 1.5 - cn.y) < 1.9) {
-              cn.got = true; cn.group.visible = false; run.coinsGot++;
+              cn.got = true; cn.mine = true; cn.group.visible = false; run.coinsGot++;
               sfx("coin");
               burst(new THREE.Vector3(cn.x, cn.y, cn.z), 0xfbbf24);
-              if (run.coinsGot >= 15) {
+              /* ALTERAÇÃO (moedas online): o servidor arbitra cada moeda —
+                 se outra pessoa pegou esta primeiro, ele responde
+                 coin_denied e o cliente desfaz a contagem (ver
+                 mpHandleCoinDenied). Sem conexão, nada muda: solo como antes. */
+              mpSendGameEvent("coin", { coinId: cn.id, coins: run.coinsGot,
+                                        progress: run.coinsGot / 15, score: run.coinsGot });
+              if (!mpMoedasMaybeFinish() && run.coinsGot >= 15) {
                 finishGame(true, "Todas as moedas!",
                   "Você pegou as 15 moedas em " + fmtTime(75 - run.timeLeft) + ", sobrando " + Math.ceil(run.timeLeft) + "s.");
               }
+              mpRenderScoreboard();
             }
           });
           if (!run.finished && run.timeLeft <= 0) {
@@ -3093,6 +3174,7 @@
               ring.mesh.material.opacity = 0.55;
               run.ringIdx++;
               sfx("ring");
+              mpSendProgress(); /* ALTERAÇÃO: placar da sala atualiza na hora */
               burst(new THREE.Vector3(ring.x, ring.y, ring.z), 0xf472b6);
               if (run.ringIdx >= ringItems.length) {
                 finishGame(true, "Corrida completa!",
@@ -3489,10 +3571,21 @@
       /* ================= MULTIPLAYER (cliente) =================
          ALTERAÇÃO: servidor multiplayer gratuito (limites aceitos).
          WebSocket nativo, mensagens JSON em texto, sem Socket.IO.
-         Cliente -> servidor: join / move (máx. 12x/s, só no hub) / chat / emote.
-         Servidor -> cliente: welcome / player_joined / player_left /
-         player_moved / player_updated / chat / emote / error.
-         Sem servidor conectado, o hub continua solo como antes. */
+         ALTERAÇÃO (mini jogos online): hub e TODOS os mini jogos são
+         salas do mesmo servidor. Cliente -> servidor: join /
+         join_room {room} ("hub", "parkour", "moedas", "aneis" e qualquer
+         sala futura do registro GAME_INFO) / move (máx. 12x/s, na sala
+         atual) / chat / emote / game_event {event, data} com event em
+         "start" | "progress" | "coin" | "finish".
+         Servidor -> cliente: welcome / welcome_room {room, players} /
+         player_joined / player_left / player_moved / player_updated /
+         chat / emote / game_event {id, name, event, data} /
+         coin_denied {coinId} / error. Movimento, chat, emotes e eventos
+         de jogo só circulam dentro da mesma sala. Na Caça às Moedas o
+         servidor arbitra cada moeda pelo coinId: só o primeiro leva, a
+         moeda some para todos e quem perdeu recebe coin_denied.
+         Sem servidor conectado, tudo continua solo como antes; ao
+         conectar no meio de um jogo, o cliente entra na sala atual. */
       var mpSocket = null, mpMyId = null, mpWelcomed = false;
       var mpWantConnected = false, mpAutoProbe = false, mpAutoTried = false;
       var mpCurrentUrl = "", mpAttempt = 0, mpReconnectTimer = null, mpGen = 0;
@@ -3501,6 +3594,12 @@
       var mpLastSent = null, mpLastMoveAt = 0, mpJoinTimer = null;
       var mpLocalEmote = null, mpLocalBubble = null, mpLocalBubbleUntil = 0;
       var mpLastChatSent = { text: "", at: 0 };
+      /* ALTERAÇÃO (mini jogos online): sala confirmada pelo servidor e
+         sala aguardando welcome_room; o movimento num mini jogo só é
+         enviado depois da confirmação, para nunca vazar para a praça
+         num servidor antigo que ainda não conheça salas */
+      var mpRoom = null, mpRoomPending = null, mpSuppressRoomMsg = false;
+      var mpProgressTimer = 0, mpScoreTimer = 0;
       var MP_EMOTES = { acenar: "wave", dancar: "dance", pular: "jump", girar: "spin" };
       var MP_EMOTE_TIME = { wave: 2.2, dance: 3.2, jump: 0.95, spin: 1.2 };
 
@@ -3515,6 +3614,181 @@
         var badge = $("mp-badge");
         badge.hidden = !mpWelcomed;
         badge.textContent = "● " + n + " online";
+        mpRenderScoreboard();
+      }
+
+      /* ---------- mini jogos online: salas, placar e eventos (genérico) ----------
+         ALTERAÇÃO: nada aqui é específico de um jogo. Qualquer modo do
+         registro GAME_INFO que não seja o hub ganha sala própria, avatares
+         dos outros jogadores, chat/emotes da sala e placar ao vivo. Um
+         jogo futuro só precisa existir no registro (ver GAME_INFO). */
+      function mpRoomForMode(mode) {
+        var info = GAME_INFO[mode];
+        return (info && info.room) || mode || "hub";
+      }
+      function mpDesiredRoom() { return mpRoomForMode(hubMode); }
+      function mpInGameRoom() {
+        return hubMode !== "hub" && mpWelcomed && mpRoom === mpDesiredRoom();
+      }
+      function mpLocalGameState() {
+        var info = GAME_INFO[hubMode];
+        var st = null;
+        if (info && typeof info.onlineState === "function") {
+          try { st = info.onlineState(); } catch (e) { st = null; }
+        }
+        if (!st || typeof st !== "object") st = { progress: 0, score: 0, label: "Jogando" };
+        st.progress = clampNumber(st.progress, 0, 1, 0);
+        st.score = clampNumber(st.score, 0, 9999, 0);
+        if (typeof st.label !== "string" || !st.label) st.label = "Jogando";
+        st.finished = !!run.finished;
+        if (st.finished && st.time != null) st.label = "Terminou em " + fmtTime(st.time);
+        return st;
+      }
+      function mpSendGameEvent(event, data) {
+        if (hubMode === "hub" || !mpWelcomed) return false;
+        /* só manda evento da sala em que já estou (ou entrando nela) */
+        if (mpRoom !== mpDesiredRoom() && mpRoomPending !== mpDesiredRoom()) return false;
+        var payload = {};
+        var st = mpLocalGameState();
+        Object.keys(st).forEach(function (k) { payload[k] = st[k]; });
+        if (data) Object.keys(data).forEach(function (k) { payload[k] = data[k]; });
+        return mpSend({ type: "game_event", event: event, data: payload });
+      }
+      function mpSendProgress() { mpSendGameEvent("progress"); }
+      function mpResetRemoteGame(r) {
+        r.game = { progress: 0, score: 0, label: "", time: 0,
+                   coins: 0, checkpoint: 0, rings: 0, finished: false, finishTime: null };
+      }
+      function mpApplyRemoteGame(r, data) {
+        if (!r.game) mpResetRemoteGame(r);
+        if (!data || typeof data !== "object") return;
+        r.game.progress = clampNumber(data.progress, 0, 1, r.game.progress);
+        r.game.score = clampNumber(data.score, 0, 9999, r.game.score);
+        if (typeof data.label === "string" && data.label) r.game.label = data.label.slice(0, 48);
+        r.game.time = clampNumber(data.time, 0, 3600, r.game.time);
+        r.game.coins = Math.round(clampNumber(data.coins, 0, 15, r.game.coins));
+        r.game.checkpoint = Math.round(clampNumber(data.checkpoint, 0, 99, r.game.checkpoint));
+        r.game.rings = Math.round(clampNumber(data.rings, 0, 99, r.game.rings));
+        if (data.finished) r.game.finished = true;
+      }
+      function mpRenderScoreboard() {
+        var box = $("mp-scoreboard");
+        if (!box) return;
+        var show = hubMode !== "hub" && mpWelcomed;
+        box.hidden = !show;
+        if (!show) return;
+        var info = GAME_INFO[hubMode] || {};
+        $("mp-score-title").textContent = "Online · " + (info.title || "Mini jogo");
+        var rows = [{ name: profile.name + " (você)", me: true, st: mpLocalGameState() }];
+        mpRemotes.forEach(function (r) {
+          if (!r.game) mpResetRemoteGame(r);
+          rows.push({ name: r.name, me: false, st: {
+            progress: r.game.progress, score: r.game.score,
+            label: r.game.finished && r.game.finishTime != null
+              ? "Terminou em " + fmtTime(r.game.finishTime)
+              : (r.game.label || "Jogando…"),
+            finished: r.game.finished } });
+        });
+        rows.sort(function (a, b) {
+          if (!!b.st.finished !== !!a.st.finished) return b.st.finished ? 1 : -1;
+          if (b.st.progress !== a.st.progress) return b.st.progress - a.st.progress;
+          return b.st.score - a.st.score;
+        });
+        $("mp-score-count").textContent = rows.length === 1
+          ? "só você por aqui" : rows.length + " na sala";
+        var list = $("mp-score-list");
+        list.textContent = "";
+        rows.slice(0, 6).forEach(function (row, i) {
+          var li = document.createElement("li");
+          if (row.me) li.className = "me";
+          if (row.st.finished) li.className += (li.className ? " " : "") + "done";
+          var nm = document.createElement("span");
+          nm.className = "mp-score-name";
+          nm.textContent = (i + 1) + ". " + row.name;
+          var val = document.createElement("span");
+          val.className = "mp-score-val";
+          val.textContent = row.st.label;
+          li.appendChild(nm); li.appendChild(val);
+          list.appendChild(li);
+        });
+        if (rows.length > 6) {
+          var more = document.createElement("li");
+          var mv = document.createElement("span");
+          mv.className = "mp-score-val";
+          mv.textContent = "+" + (rows.length - 6) + " jogadores";
+          more.appendChild(mv);
+          list.appendChild(more);
+        }
+      }
+      /* entra na sala do modo atual (hub ou mini jogo); sem conexão, só
+         atualiza a interface — o welcome/welcome_room entra ao conectar */
+      function mpJoinCurrentRoom() {
+        var desired = mpDesiredRoom();
+        var inGame = hubMode !== "hub";
+        $("hub-card").classList.toggle("in-game", inGame);
+        $("mp-chat-title").textContent = inGame ? "Chat do jogo" : "Chat da praça";
+        mpEnsureRemoteGroup();
+        if (mpWelcomed && mpRoom !== desired && mpRoomPending !== desired) {
+          mpRoomPending = desired;
+          mpClearRemotes(); /* quem estava na sala antiga não aparece aqui */
+          mpRenderPlayers();
+          mpSend({ type: "join_room", room: desired });
+        }
+        mpRenderScoreboard();
+      }
+      /* Caça às Moedas compartilhada: quando as 15 moedas acabam (levadas
+         por mim e/ou pelos outros), a partida da sala termina e vence
+         quem pegou mais. Solo, quem decide continua sendo o código de
+         sempre (pegar as 15 ou o tempo acabar). */
+      function mpMoedasMaybeFinish() {
+        if (hubMode !== "moedas" || run.finished) return false;
+        if (!run.sharedCoins && !mpInGameRoom()) return false;
+        var taken = coinItems.filter(function (cn) { return cn.got; }).length;
+        if (taken < 15) return false;
+        /* espera um instante pela arbitragem da última moeda: se ela era
+           de outra pessoa, o coin_denied corrige a contagem antes do fim */
+        if (mpInGameRoom() && !run.coinSettleWaited) {
+          run.coinSettleWaited = true;
+          var thisRun = run;
+          setTimeout(function () {
+            if (run === thisRun && !run.finished) mpMoedasMaybeFinish();
+          }, 700);
+          return true;
+        }
+        var bestName = run.bestRemoteName, bestCoins = run.bestRemoteCoins || 0;
+        mpRemotes.forEach(function (r) {
+          var c = r.game ? r.game.coins : 0;
+          if (c > bestCoins) { bestCoins = c; bestName = r.name; }
+        });
+        if (run.coinsGot >= bestCoins && run.coinsGot > 0) {
+          finishGame(true, "Jardim limpo!",
+            "As 15 moedas acabaram e você pegou " + run.coinsGot +
+            (run.coinsGot === 1 ? " moeda" : " moedas") +
+            (bestCoins > 0 ? ", mais que todo mundo na sala." : "."));
+        } else {
+          finishGame(false, "Jardim limpo!",
+            "As 15 moedas acabaram. Você pegou " + run.coinsGot +
+            (bestName ? " e " + bestName + " pegou " + bestCoins + "." : "."));
+        }
+        return true;
+      }
+      function mpHandleCoinDenied(coinId) {
+        if (hubMode !== "moedas") return;
+        var cn = null;
+        coinItems.forEach(function (c) { if (c.id === coinId) cn = c; });
+        if (!cn) return;
+        run.sharedCoins = true;
+        if (cn.mine) { /* eu tinha contado, mas outra pessoa pegou primeiro */
+          cn.mine = false;
+          run.coinsGot = Math.max(0, run.coinsGot - 1);
+          toast("Outra pessoa pegou essa moeda primeiro!");
+          sfx("fall");
+        }
+        cn.got = true; cn.group.visible = false;
+        updateHubStatus();
+        mpSendProgress();
+        mpMoedasMaybeFinish();
+        mpRenderScoreboard();
       }
       function mpSameHostUrl() {
         return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
@@ -3573,7 +3847,7 @@
       function mpConnect(rawUrl, autoProbe, isReconnect) {
         var url = mpNormalizeUrl(rawUrl);
         if (!url) {
-          mpSetStatus("Endereço do servidor inválido; o hub continua solo.", "solo");
+          mpSetStatus("Endereço do servidor inválido; você continua solo.", "solo");
           toast("URL do servidor inválida");
           return;
         }
@@ -3593,7 +3867,7 @@
         ws.onopen = function () {
           if (gen !== mpGen) return;
           mpAttempt = 0;
-          mpSetStatus("Conectado! Entrando na praça…", "connecting");
+          mpSetStatus("Conectado! Entrando…", "connecting");
           mpSendJoin();
         };
         ws.onmessage = function (e) {
@@ -3610,7 +3884,9 @@
       function mpHandleClose(gen) {
         if (gen !== mpGen) return;
         mpSocket = null; mpWelcomed = false; mpMyId = null;
+        mpRoom = null; mpRoomPending = null;
         mpClearRemotes();
+        mpRenderPlayers();
         if (!mpWantConnected) {
           mpSetStatus("Você está jogando solo.", "solo");
           return;
@@ -3619,7 +3895,7 @@
           /* a página veio de uma hospedagem comum, sem servidor do jogo:
              fica solo, sem erro e sem tentar de novo sozinho */
           mpWantConnected = false; mpAutoProbe = false;
-          mpSetStatus("Não encontrei um servidor multiplayer neste endereço, então o hub continua solo.", "solo");
+          mpSetStatus("Não encontrei um servidor multiplayer neste endereço, então você continua solo.", "solo");
           return;
         }
         var delay = Math.min(30, Math.pow(2, mpAttempt));
@@ -3637,9 +3913,10 @@
         mpGen++;
         if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
         mpWelcomed = false; mpMyId = null;
+        mpRoom = null; mpRoomPending = null;
         mpClearRemotes();
         mpSetStatus("Você está jogando solo.", "solo");
-        if (was) mpAddChat(null, "Você saiu do servidor. O hub continua solo.", true);
+        if (was) mpAddChat(null, "Você saiu do servidor. Você continua solo.", true);
       }
       function mpAutoConnectOnce() {
         if (mpAutoTried || mpWantConnected) return;
@@ -3984,7 +4261,10 @@
           avatar: sanitizeAvatar(p.avatar),
           x: clampNumber(p.x, -60, 60, 0), y: clampNumber(p.y, -5, 30, 0),
           z: clampNumber(p.z, -60, 60, 0), ry: clampNumber(p.ry, -100, 100, 0),
-          anim: anim
+          anim: anim,
+          game: (p.game && typeof p.game === "object") ? p.game
+              : (p.progress != null || p.coins != null || p.checkpoint != null || p.rings != null)
+                ? p : null
         };
       }
       function mpUpsertRemote(p) {
@@ -3997,7 +4277,9 @@
                 target: { x: clean.x, y: clean.y, z: clean.z, ry: clean.ry },
                 anim: clean.anim, walkPhase: Math.random() * 6.28, swingAmp: 0,
                 emote: null, emoteStart: 0, bubbleText: "", bubbleUntil: 0,
-                group: null, parts: null, bubble: null };
+                group: null, parts: null, bubble: null, game: null };
+          mpResetRemoteGame(r);
+          if (clean.game) mpApplyRemoteGame(r, clean.game);
           mpRemotes.push(r);
           if (hubScene) { mpEnsureRemoteGroup(); mpBuildRemoteGroup(r); }
           return r;
@@ -4007,6 +4289,7 @@
         r.name = clean.name; r.avatar = clean.avatar;
         r.target = { x: clean.x, y: clean.y, z: clean.z, ry: clean.ry };
         r.anim = clean.anim;
+        if (clean.game) mpApplyRemoteGame(r, clean.game);
         if (changed && hubScene) {
           mpEnsureRemoteGroup();
           mpDisposeGroup(r.group);
@@ -4024,6 +4307,7 @@
       function mpClearRemotes() {
         mpRemotes.forEach(function (r) { mpDisposeGroup(r.group); });
         mpRemotes = [];
+        mpRenderScoreboard();
       }
       function mpEnsureRemoteGroup() {
         if (!hubScene) return null;
@@ -4035,7 +4319,9 @@
           mpLocalBubble = mpMakeBubble();
           hubScene.add(mpLocalBubble.sprite);
         }
-        mpRemoteGroup.visible = hubMode === "hub";
+        /* ALTERAÇÃO (mini jogos online): os outros da sala aparecem no
+           hub e dentro de qualquer mini jogo */
+        mpRemoteGroup.visible = true;
         mpRemotes.forEach(function (r) { if (!r.group) mpBuildRemoteGroup(r); });
         return mpRemoteGroup;
       }
@@ -4045,23 +4331,66 @@
         if (data.type === "welcome") {
           mpMyId = data.id != null ? String(data.id) : null;
           mpWelcomed = true;
+          /* ALTERAÇÃO (mini jogos online): o join inicial cai na sala do
+             hub; se eu já estiver num mini jogo (conectou no meio ou
+             reconectou), entro direto na sala do jogo atual */
+          /* rejoin (ex.: salvou o perfil) na mesma sala: sem repetir o aviso */
+          mpSuppressRoomMsg = mpRoom != null && mpRoom === mpDesiredRoom() &&
+                              mpDesiredRoom() !== "hub";
+          mpRoom = "hub"; mpRoomPending = null;
           mpClearRemotes();
-          if (Array.isArray(data.players)) data.players.forEach(mpUpsertRemote);
-          mpSetStatus("Online! Você está na Praça Central com os outros jogadores. Toque no ícone de chat abaixo de Som para conversar e usar os emotes.", "on");
-          mpAddChat(null, "Você entrou na praça.", true);
+          if (mpDesiredRoom() === "hub") {
+            if (Array.isArray(data.players)) data.players.forEach(mpUpsertRemote);
+            mpSetStatus("Online! Você está na Praça Central com os outros jogadores. Toque no ícone de chat abaixo de Som para conversar e usar os emotes.", "on");
+            mpAddChat(null, "Você entrou na praça.", true);
+          }
           mpLastSent = null;
-          if (hubMode !== "hub" || currentView !== "hub") mpSendIdleOnce();
+          mpJoinCurrentRoom();
+          if (currentView !== "hub") mpSendIdleOnce();
           /* ALTERAÇÃO (atualizador automático): o servidor acordou e o hub
              conectou — boa hora para refazer a verificação de atualização
              se a da entrada falhou ou demorou */
           if (window.__pryxCheckForUpdate) window.__pryxCheckForUpdate(true);
+        } else if (data.type === "welcome_room") {
+          /* ALTERAÇÃO (mini jogos online): confirmação da sala atual com
+             quem já está nela (hub ou qualquer mini jogo) */
+          var room = typeof data.room === "string" ? data.room : mpDesiredRoom();
+          if (room !== mpDesiredRoom()) return; /* troca rápida de sala: vale a última */
+          mpRoom = room; mpRoomPending = null;
+          mpClearRemotes();
+          if (Array.isArray(data.players)) data.players.forEach(mpUpsertRemote);
+          /* moedas já levadas nesta sala, se o servidor informar */
+          var takenCoins = Array.isArray(data.takenCoins) ? data.takenCoins
+                         : Array.isArray(data.coinsTaken) ? data.coinsTaken : null;
+          if (room === "moedas" && takenCoins) {
+            takenCoins.forEach(function (coinId) {
+              coinItems.forEach(function (cn) {
+                if (cn.id === coinId && !cn.mine) {
+                  cn.got = true; cn.group.visible = false; run.sharedCoins = true;
+                }
+              });
+            });
+          }
+          var where = hubMode === "hub" ? "na Praça Central"
+                    : "na sala de " + ((GAME_INFO[hubMode] || {}).title || "mini jogo");
+          mpSetStatus("Online! Você está " + where + " com os outros jogadores.", "on");
+          if (!mpSuppressRoomMsg) mpAddChat(null, "Você entrou " + where + ".", true);
+          mpSuppressRoomMsg = false;
+          mpLastSent = null; /* os outros me veem já na posição atual */
+          mpRenderPlayers();
+          if (hubMode !== "hub") {
+            mpSendGameEvent("start");
+            mpSendProgress();
+          }
         } else if (data.type === "player_joined") {
           var joined = mpUpsertRemote(data.player);
-          if (joined) mpAddChat(null, joined.name + " entrou na praça.", true);
+          if (joined) mpAddChat(null, joined.name +
+            (hubMode === "hub" ? " entrou na praça." : " entrou no jogo."), true);
           mpRenderPlayers();
         } else if (data.type === "player_left") {
           var left = mpRemoveRemote(data.id);
-          if (left) mpAddChat(null, left.name + " saiu da praça.", true);
+          if (left) mpAddChat(null, left.name +
+            (hubMode === "hub" ? " saiu da praça." : " saiu do jogo."), true);
           mpRenderPlayers();
         } else if (data.type === "player_moved") {
           var r = mpFindRemote(String(data.id));
@@ -4100,6 +4429,54 @@
           if (mpMyId != null && String(data.id) === mpMyId) return;
           var who = mpFindRemote(String(data.id));
           if (who) { who.emote = kind; who.emoteStart = performance.now(); }
+        } else if (data.type === "game_event") {
+          /* ALTERAÇÃO (mini jogos online): progresso/moeda/fim de outro
+             jogador da mesma sala alimenta o placar ao vivo */
+          if (hubMode === "hub") return;
+          if (mpMyId != null && String(data.id) === mpMyId) return;
+          var who2 = mpFindRemote(String(data.id));
+          var evName = (typeof data.name === "string" && data.name.trim()
+            ? data.name.trim() : who2 ? who2.name : "Jogador").slice(0, 24);
+          var evData = (data.data && typeof data.data === "object") ? data.data : {};
+          if (data.event === "start") {
+            if (who2) { mpResetRemoteGame(who2); mpApplyRemoteGame(who2, evData); }
+          } else if (data.event === "progress") {
+            if (who2) mpApplyRemoteGame(who2, evData);
+          } else if (data.event === "coin") {
+            if (who2) mpApplyRemoteGame(who2, evData);
+            if (hubMode === "moedas") {
+              run.sharedCoins = true;
+              var theirCoins = Math.round(clampNumber(evData.coins, 0, 15,
+                who2 && who2.game ? who2.game.coins : 0));
+              if (theirCoins > (run.bestRemoteCoins || 0)) {
+                run.bestRemoteCoins = theirCoins; run.bestRemoteName = evName;
+              }
+              coinItems.forEach(function (cn) {
+                if (cn.id === evData.coinId && !cn.mine) {
+                  cn.got = true; cn.group.visible = false;
+                }
+              });
+              mpMoedasMaybeFinish();
+            }
+          } else if (data.event === "finish") {
+            if (who2) {
+              mpApplyRemoteGame(who2, evData);
+              who2.game.finished = true;
+              who2.game.progress = 1;
+              who2.game.finishTime = clampNumber(evData.time, 0, 3600, who2.game.time);
+            }
+            var gameTitle = (GAME_INFO[hubMode] || {}).title || "mini jogo";
+            var finishMsg = evData.won === false
+              ? evName + " terminou " + gameTitle + "."
+              : evName + " terminou " + gameTitle +
+                (evData.time != null ? " em " + fmtTime(clampNumber(evData.time, 0, 3600, 0)) : "") + "!";
+            toast(finishMsg);
+            mpAddChat(null, finishMsg, true);
+          }
+          mpRenderScoreboard();
+        } else if (data.type === "coin_denied") {
+          /* ALTERAÇÃO (moedas online): outra pessoa pegou esta moeda primeiro */
+          mpHandleCoinDenied(data.coinId);
         } else if (data.type === "error") {
           var message = typeof data.message === "string"
             ? data.message.slice(0, 200) : "O servidor avisou um erro.";
@@ -4138,7 +4515,8 @@
       function mpStartLocalEmote(ptKind) {
         var kind = MP_EMOTES[ptKind];
         if (!kind) return;
-        if (hubMode !== "hub") { toast("Emotes são na Praça Central — saia do mini jogo para usar"); return; }
+        /* ALTERAÇÃO (mini jogos online): emotes valem no hub e nos jogos,
+           para quem está na mesma sala */
         mpLocalEmote = { kind: kind, start: performance.now() };
         award("emote");
         if (mpWelcomed) mpSend({ type: "emote", emote: ptKind });
@@ -4188,12 +4566,19 @@
         mpSendMove("idle");
       }
       function mpOnModeChange(mode) {
-        mpEnsureRemoteGroup();
-        if (mpRemoteGroup) mpRemoteGroup.visible = mode === "hub";
-        $("mp-feed").style.display = mode === "hub" ? "" : "none";
-        if (mpLocalBubble && mode !== "hub") mpLocalBubble.hide();
-        if (mode === "hub") mpLastSent = null; /* reenvia a posição ao voltar à praça */
-        else mpSendIdleOnce(); /* minijogo: avisa parado uma vez e pausa os envios */
+        /* ALTERAÇÃO (mini jogos online): qualquer modo entra na sua sala —
+           hub, os três jogos atuais e qualquer jogo futuro do registro.
+           Chat, feed, balões e emotes continuam acessíveis nos jogos,
+           falando só com quem está na mesma sala. */
+        var sameRoom = mpWelcomed && mpRoom === mpRoomForMode(mode) && mode !== "hub";
+        mpJoinCurrentRoom();
+        mpLastSent = null; /* reenvia a posição ao trocar de sala/mundo */
+        if (sameRoom) {
+          /* reiniciou o mesmo jogo: a sala zera meu placar e vê o recomeço */
+          mpSendGameEvent("start");
+          mpSendProgress();
+        }
+        mpRenderScoreboard();
       }
       function mpOnLeaveHub() {
         mpSendIdleOnce();
@@ -4201,8 +4586,11 @@
       }
       function mpTick(dt) {
         if (!hubScene || !player.pos) return;
-        /* envio do meu movimento: só na praça, máx. 12x/s, só se mudou */
-        if (mpWelcomed && currentView === "hub" && hubMode === "hub" &&
+        /* ALTERAÇÃO (mini jogos online): envio do meu movimento na sala
+           atual (praça ou mini jogo), máx. 12x/s, só se mudou. Num jogo,
+           só depois do welcome_room confirmar a sala. */
+        if (mpWelcomed && currentView === "hub" &&
+            (hubMode === "hub" || mpInGameRoom()) &&
             performance.now() - mpLastMoveAt >= 83) {
           var anim = mpCurrentAnim();
           var last = mpLastSent;
@@ -4214,14 +4602,25 @@
             mpSendMove(anim);
           }
         }
-        /* balão da minha última mensagem acompanha o avatar */
+        /* balão da minha última mensagem acompanha o avatar (hub e jogos) */
         if (mpLocalBubble) {
-          var showBubble = hubMode === "hub" && performance.now() < mpLocalBubbleUntil;
+          var showBubble = performance.now() < mpLocalBubbleUntil;
           mpLocalBubble.sprite.visible = showBubble;
           if (showBubble) {
             mpLocalBubble.sprite.position.set(player.pos.x,
               player.pos.y + 3.55 * state.height + 1.4, player.pos.z);
           }
+        }
+        /* ALTERAÇÃO (mini jogos online): progresso para o placar da sala
+           1x/s (checkpoint/anel/moeda/fim mandam na hora) e placar local
+           refrescado para os tempos andarem */
+        if (mpInGameRoom() && !run.finished) {
+          mpProgressTimer += dt;
+          if (mpProgressTimer >= 1) { mpProgressTimer = 0; mpSendProgress(); }
+        }
+        if (hubMode !== "hub" && mpWelcomed) {
+          mpScoreTimer += dt;
+          if (mpScoreTimer >= 0.5) { mpScoreTimer = 0; mpRenderScoreboard(); }
         }
         /* outros jogadores: interpolação suave + animação conforme "anim" */
         var now = performance.now();

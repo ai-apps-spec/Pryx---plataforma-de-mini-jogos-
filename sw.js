@@ -3,7 +3,7 @@
 // a versão nova. O cache é só reserva para abrir offline.
 'use strict';
 
-const CACHE_NAME = 'pryx-v1.0.4';
+const CACHE_NAME = 'pryx-v1.1.0';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.1.0';
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -25,6 +25,10 @@ const MAX_AVATAR_BYTES = 8192;
 const HEARTBEAT_MS = 30000;
 
 const VALID_ANIMS = new Set(['idle', 'walk', 'run', 'jump']);
+// Salas: "hub" e uma sala por mini jogo (id do jogo). Qualquer mini jogo
+// futuro fica online automaticamente ao entrar na sala com o id dele.
+const ROOM_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const VALID_GAME_EVENTS = new Set(['progress', 'coin', 'finish', 'start']);
 const VALID_EMOTES = new Set(['acenar', 'dancar', 'pular', 'girar']);
 
 const MIME_TYPES = {
@@ -110,6 +114,7 @@ function publicPlayer(player) {
   return {
     id: player.id,
     name: player.name,
+    room: player.room,
     avatar: player.avatar,
     x: player.x,
     y: player.y,
@@ -129,12 +134,56 @@ function sendError(ws, message) {
   send(ws, { type: 'error', message });
 }
 
-// Envia para todos os jogadores que já entraram, exceto `exceptId` (se dado).
-function broadcast(message, exceptId = null) {
+// Envia para os jogadores de uma sala, exceto `exceptId` (se dado).
+// Movimento, chat, emotes e eventos de jogo só circulam dentro da sala:
+// quem está no hub não recebe o que acontece dentro de um mini jogo e
+// vice-versa. Mini jogos futuros ganham sala própria pelo id do jogo.
+function broadcastRoom(room, message, exceptId = null) {
   const data = JSON.stringify(message);
   for (const player of players.values()) {
+    if (player.room !== room) continue;
     if (player.id === exceptId) continue;
     if (player.ws.readyState === WebSocket.OPEN) player.ws.send(data);
+  }
+}
+
+function playersInRoom(room, exceptId = null) {
+  return [...players.values()]
+    .filter((player) => player.room === room && player.id !== exceptId)
+    .map(publicPlayer);
+}
+
+// Estado compartilhado por sala de mini jogo (em memória). Hoje guarda as
+// moedas já pegas na Caça às Moedas para o servidor arbitrar quem pegou
+// primeiro; salas vazias são descartadas.
+const roomStates = new Map();
+
+function roomState(room) {
+  if (!roomStates.has(room)) {
+    roomStates.set(room, { coinClaims: new Map(), roundStartedAt: 0 });
+  }
+  return roomStates.get(room);
+}
+
+function dropRoomStateIfEmpty(room) {
+  const occupied = [...players.values()].some((player) => player.room === room);
+  if (!occupied) roomStates.delete(room);
+}
+
+// Dados de evento de jogo: só objeto simples e pequeno, sem chaves perigosas.
+function sanitizeGameData(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  try {
+    const serialized = JSON.stringify(value);
+    if (!serialized || serialized.length > 1024) return {};
+    const parsed = JSON.parse(serialized);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    delete parsed.__proto__;
+    delete parsed.constructor;
+    delete parsed.prototype;
+    return parsed;
+  } catch {
+    return {};
   }
 }
 
@@ -249,7 +298,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/health') {
-    const body = JSON.stringify({ ok: true, players: players.size });
+    const body = JSON.stringify({ ok: true, players: players.size, rooms: new Set([...players.values()].map((player) => player.room)).size });
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(body),
@@ -301,6 +350,7 @@ wss.on('connection', (ws) => {
     moveTimestamps: [],
     chatTimestamps: [],
     emoteTimestamps: [],
+    gameEventTimestamps: [],
     messageTimestamps: [],
   };
 
@@ -348,6 +398,7 @@ wss.on('connection', (ws) => {
             ws,
             name,
             avatar,
+            room: 'hub',
             x: 0,
             y: 0,
             z: 0,
@@ -357,11 +408,8 @@ wss.on('connection', (ws) => {
           players.set(id, player);
           connection.joined = true;
 
-          const others = [...players.values()]
-            .filter((p) => p.id !== id)
-            .map(publicPlayer);
-          send(ws, { type: 'welcome', id, players: others });
-          broadcast({ type: 'player_joined', player: publicPlayer(player) }, id);
+          send(ws, { type: 'welcome', id, room: player.room, players: playersInRoom(player.room, id) });
+          broadcastRoom(player.room, { type: 'player_joined', player: publicPlayer(player) }, id);
           console.log(`[join] ${name} entrou (id=${id}) — total: ${players.size}`);
         } else {
           // Reenvio de join = atualização de nome/avatar.
@@ -369,7 +417,7 @@ wss.on('connection', (ws) => {
           if (!player) return;
           player.name = name;
           player.avatar = avatar;
-          broadcast({ type: 'player_updated', player: publicPlayer(player) }, id);
+          broadcastRoom(player.room, { type: 'player_updated', player: publicPlayer(player) }, id);
           console.log(`[update] ${name} atualizou nome/avatar (id=${id}) — total: ${players.size}`);
         }
         break;
@@ -390,7 +438,8 @@ wss.on('connection', (ws) => {
         player.ry = clampNumber(msg.ry, -Math.PI * 4, Math.PI * 4, player.ry);
         player.anim = VALID_ANIMS.has(msg.anim) ? msg.anim : 'idle';
 
-        broadcast(
+        broadcastRoom(
+          player.room,
           {
             type: 'player_moved',
             id,
@@ -418,8 +467,8 @@ wss.on('connection', (ws) => {
         }
         const text = sanitizeText(msg.text, MAX_CHAT_LENGTH);
         if (!text) return;
-        // Ecoa para todo mundo, inclusive quem enviou.
-        broadcast({ type: 'chat', id, name: player.name, text });
+        // Ecoa para a sala, inclusive quem enviou.
+        broadcastRoom(player.room, { type: 'chat', id, name: player.name, text });
         break;
       }
 
@@ -435,7 +484,78 @@ wss.on('connection', (ws) => {
         }
         // No máximo 5 emotes a cada 5 segundos por conexão.
         if (isRateLimited(connection.emoteTimestamps, 5, 5000, now)) return;
-        broadcast({ type: 'emote', id, emote: msg.emote }, id);
+        broadcastRoom(player.room, { type: 'emote', id, emote: msg.emote }, id);
+        break;
+      }
+
+      case 'join_room': {
+        const player = players.get(id);
+        if (!player) {
+          sendError(ws, 'Entre no jogo (join) antes de trocar de sala.');
+          return;
+        }
+        const room = typeof msg.room === 'string' ? msg.room.trim().toLowerCase() : '';
+        if (!ROOM_PATTERN.test(room)) {
+          sendError(ws, 'Sala inválida.');
+          return;
+        }
+        if (room === player.room) {
+          send(ws, { type: 'welcome_room', room, players: playersInRoom(room, id), takenCoins: [...roomState(room).coinClaims.keys()] });
+          return;
+        }
+        const previousRoom = player.room;
+        broadcastRoom(previousRoom, { type: 'player_left', id }, id);
+        player.room = room;
+        dropRoomStateIfEmpty(previousRoom);
+        send(ws, { type: 'welcome_room', room, players: playersInRoom(room, id), takenCoins: [...roomState(room).coinClaims.keys()] });
+        broadcastRoom(room, { type: 'player_joined', player: publicPlayer(player) }, id);
+        console.log(`[room] ${player.name} foi de ${previousRoom} para ${room} (id=${id})`);
+        break;
+      }
+
+      case 'game_event': {
+        const player = players.get(id);
+        if (!player) {
+          sendError(ws, 'Entre no jogo (join) antes de enviar eventos.');
+          return;
+        }
+        if (!VALID_GAME_EVENTS.has(msg.event)) {
+          sendError(ws, 'Evento de jogo desconhecido.');
+          return;
+        }
+        // No máximo 30 eventos de jogo por segundo por conexão.
+        if (isRateLimited(connection.gameEventTimestamps, 30, 1000, now)) return;
+        const data = sanitizeGameData(msg.data);
+        const state = roomState(player.room);
+
+        if (msg.event === 'start') {
+          // Nova rodada só limpa as moedas se a anterior já acabou
+          // (sem moedas pegas ou rodada antiga), para ninguém resetar
+          // as moedas compartilhadas no meio do jogo dos outros.
+          if (state.coinClaims.size === 0 || now - state.roundStartedAt > 90000) {
+            state.coinClaims.clear();
+            state.roundStartedAt = now;
+          }
+        }
+
+        if (msg.event === 'coin') {
+          const coinId = sanitizeText(String(data.coinId ?? ''), 64);
+          if (!coinId) return;
+          data.coinId = coinId;
+          const claimedBy = state.coinClaims.get(coinId);
+          if (claimedBy && claimedBy !== id) {
+            // Outro jogador pegou primeiro: esta moeda não conta.
+            send(ws, { type: 'coin_denied', coinId });
+            return;
+          }
+          state.coinClaims.set(coinId, id);
+        }
+
+        broadcastRoom(
+          player.room,
+          { type: 'game_event', id, name: player.name, event: msg.event, data },
+          id,
+        );
         break;
       }
 
@@ -448,7 +568,8 @@ wss.on('connection', (ws) => {
     const player = players.get(id);
     if (player) {
       players.delete(id);
-      broadcast({ type: 'player_left', id });
+      broadcastRoom(player.room, { type: 'player_left', id });
+      dropRoomStateIfEmpty(player.room);
       console.log(`[leave] ${player.name} saiu (id=${id}) — total: ${players.size}`);
     }
     connection.joined = false;
