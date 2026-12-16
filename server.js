@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -43,6 +43,7 @@ const MIME_TYPES = {
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
   '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 // ---------------------------------------------------------------------------
@@ -168,8 +169,24 @@ function serveStatic(req, res, pathname) {
     res.end(req.method === 'HEAD' ? undefined : content);
   };
 
+  // Arquivos do PWA servidos da raiz (lista fechada).
+  const PWA_FILES = new Set(['/manifest.webmanifest', '/sw.js', '/icon-192.png', '/icon-512.png']);
+  if (PWA_FILES.has(relativePath)) {
+    const target = path.join(__dirname, relativePath.slice(1));
+    fs.readFile(target, (readErr, content) => {
+      if (readErr) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Não encontrado');
+        return;
+      }
+      sendContent(target, content);
+    });
+    return;
+  }
+
   // O jogo pode ficar na raiz (index.html, upload simples pelo celular)
-  // ou em public/index.html. Só o index é servido da raiz, nunca o código.
+  // ou em public/index.html. Só o index e os arquivos PWA são servidos da
+  // raiz, nunca o código do servidor.
   if (relativePath === '/index.html') {
     const candidates = [
       path.join(__dirname, 'index.html'),
