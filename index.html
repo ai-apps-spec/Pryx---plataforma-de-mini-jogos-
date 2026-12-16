@@ -10,7 +10,7 @@
     <!-- ALTERAÇÃO (atualizador automático): versão embutida desta página.
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada e aplica a versão mais nova sozinho. -->
-    <meta name="pryx-version" content="1.0.2" />
+    <meta name="pryx-version" content="1.0.3" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" href="data:," />
     <!-- ALTERAÇÃO: nome da plataforma alterado para Pryx -->
@@ -304,7 +304,8 @@
       .hub-under{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
       .hub-under .btn{flex:1;min-width:180px;padding:14px 16px;font-size:.98rem}
 
-      /* ALTERAÇÃO: multiplayer — painel Online, chat e lista de jogadores */
+      /* ALTERAÇÃO: multiplayer — contador online sobre o hub e chat sobreposto
+         (o painel Online abaixo de "Corrida dos Anéis" foi removido) */
       .mp-badge{
         padding:9px 15px;border-radius:999px;font-weight:900;font-size:.88rem;color:#052e16;
         background:linear-gradient(135deg,#a3e635,#4ade80);border:1px solid rgba(255,255,255,.55);
@@ -323,32 +324,6 @@
       }
       .mp-feed-msg b{color:var(--accent2);font-weight:900}
       .mp-feed-msg.system{color:#fde68a;font-weight:800}
-      /* ALTERAÇÃO: só o painel Online fica abaixo do hub; o chat virou painel sobreposto */
-      .online-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
-      .online-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;min-width:0}
-      .online-card h3{margin:0;font-size:1.08rem;font-weight:900;display:flex;align-items:center;gap:9px}
-      .mp-dot{width:11px;height:11px;border-radius:50%;background:#64748b;flex:none}
-      .mp-dot.on{background:var(--lime);box-shadow:0 0 0 4px rgba(163,230,53,.2)}
-      .mp-dot.connecting{background:var(--coin);animation:mpPulse 1s ease-in-out infinite}
-      @keyframes mpPulse{50%{opacity:.35}}
-      .mp-count{margin-left:auto;color:var(--muted);font-size:.85rem;font-weight:800;white-space:nowrap}
-      .mp-status{margin:9px 0 13px;color:var(--muted);line-height:1.5;font-size:.92rem;font-weight:600}
-      .mp-url-row{display:flex;gap:8px}
-      .mp-url-row input{
-        flex:1 1 0;min-width:0;background:var(--bg2);border:1.5px solid var(--line);border-radius:13px;
-        padding:11px 14px;font-size:.95rem;
-      }
-      .mp-url-row input:focus{border-color:var(--accent);outline:none}
-      .mp-hint{margin:9px 0 0;color:var(--muted);font-size:.82rem;line-height:1.45}
-      .mp-players{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
-      .mp-players:empty{display:none}
-      .mp-player{
-        display:inline-flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--line);
-        border-radius:999px;padding:6px 13px 6px 9px;font-weight:800;font-size:.88rem;max-width:100%;
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-      }
-      .mp-player i{width:8px;height:8px;border-radius:50%;background:var(--lime);flex:none}
-      .mp-player.me{border-color:var(--accent2)}
       .mp-chat-list{
         height:158px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;margin:12px 0;
         background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;
@@ -472,13 +447,12 @@
         .update-banner{top:calc(122px + env(safe-area-inset-top,0px))}
         .hub-card{height:68dvh;min-height:520px}
         .hub-hint{display:none}
-        /* ALTERAÇÃO: multiplayer no celular — feed abaixo da placa, painel empilhado */
+        /* ALTERAÇÃO: multiplayer no celular — feed abaixo da placa */
         .mp-feed{top:152px;left:10px;width:min(300px,62vw)}
         /* ALTERAÇÃO: chat sobreposto no celular — cabe na tela com o teclado aberto */
         .hub-chat-btn{width:46px;height:46px}
         .mp-chat-panel{width:min(320px,calc(100vw - 24px));max-height:min(380px,54dvh);padding:12px}
         .mp-feed-msg{font-size:.82rem;padding:6px 10px}
-        .online-wrap{grid-template-columns:minmax(0,1fr)}
         .mp-badge{padding:8px 11px;font-size:.8rem}
         .hub-plate{max-width:58vw;padding:8px 12px}
         .hub-plate b{font-size:.98rem}
@@ -643,24 +617,10 @@
           <button class="btn" data-play="aneis">Corrida dos Anéis</button>
         </div>
 
-        <!-- ALTERAÇÃO: painel Online (servidor multiplayer); o chat fica sobreposto ao hub, no ícone abaixo de "Som" -->
-        <div class="online-wrap">
-          <div class="online-card">
-            <h3><span class="mp-dot" id="mp-dot"></span>Online
-              <span class="mp-count" id="mp-count">Modo solo</span></h3>
-            <!-- ALTERAÇÃO (APK): conexão automática no servidor oficial da Pryx -->
-            <p class="mp-status" id="mp-status">Ao entrar no Hub, o jogo conecta sozinho no servidor oficial da Pryx. Para conectar agora, toque no botão ao lado.</p>
-            <div class="mp-url-row">
-              <input type="url" id="mp-url" inputmode="url" autocomplete="off" spellcheck="false"
-                     aria-label="URL do servidor multiplayer" placeholder="Vazio = servidor oficial da Pryx (pryx.onrender.com)" />
-              <button class="btn primary" id="mp-connect">Conectar</button>
-            </div>
-            <p class="mp-hint">O jogo conecta sozinho no servidor oficial da Pryx ao entrar no Hub — inclusive dentro do APK, sem precisar colar endereço nenhum. Se você salvar outro endereço aqui, ele tem prioridade e fica salvo neste navegador/app; limpe o campo e toque em Conectar para voltar ao servidor oficial. Na hospedagem gratuita o servidor dorme sem uso: a primeira conexão pode levar cerca de 1 minuto.</p>
-            <div class="mp-players" id="mp-players" aria-label="Jogadores online"></div>
-          </div>
-
-          <!-- ALTERAÇÃO: o chat não fica mais aqui embaixo — abre pelo ícone SVG abaixo de "Som", sobre o jogo -->
-        </div>
+        <!-- ALTERAÇÃO: todo o conteúdo abaixo de "Corrida dos Anéis" foi removido
+             (painel Online com campo de servidor, botão Conectar e lista de jogadores).
+             A conexão automática no servidor oficial da Pryx ao entrar no Hub continua
+             funcionando, e o chat segue sobreposto ao jogo, no ícone SVG abaixo de "Som". -->
       </section>
 
       <!-- ============ CATÁLOGO DE JOGOS ============ -->
@@ -790,12 +750,12 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.0.2</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.0.3</p>
             </div>
 
             <div class="side-card">
               <h3>Amigos</h3>
-              <p class="empty">Quem estiver online aparece com você na Praça Central: abra o Hub, conecte-se no painel Online e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
+              <p class="empty">Quem estiver online aparece com você na Praça Central: abra o Hub — a conexão é automática — e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
             </div>
 
             <div class="side-card">
@@ -848,7 +808,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.0.2";
+        var PRYX_VERSION = "1.0.3";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -2135,8 +2095,9 @@
             ACHIEVEMENTS.forEach(function (a) { a.done = doneIds.indexOf(a.id) >= 0; });
           }
           if (typeof data.serverUrl === "string") {
+            /* ALTERAÇÃO: sem o campo do painel Online, o endereço importado
+               continua valendo para a conexão automática */
             mpServerUrl = data.serverUrl.slice(0, 500);
-            $("mp-url").value = mpServerUrl;
           }
           updateHUD(); renderAchievements();
           saveAutosaveNow();
@@ -3319,34 +3280,17 @@
       var MP_EMOTES = { acenar: "wave", dancar: "dance", pular: "jump", girar: "spin" };
       var MP_EMOTE_TIME = { wave: 2.2, dance: 3.2, jump: 0.95, spin: 1.2 };
 
+      /* ALTERAÇÃO: painel Online removido — o status fica só no selo
+         "N online" sobre o hub; a conexão automática não muda */
       function mpSetStatus(text, mode) {
         mpStatusText = text; mpUiMode = mode || mpUiMode;
-        $("mp-status").textContent = text;
-        $("mp-dot").className = "mp-dot" + (mpUiMode === "on" ? " on" : mpUiMode === "connecting" ? " connecting" : "");
-        $("mp-connect").textContent = mpWantConnected ? "Desconectar" : "Conectar";
         mpRenderPlayers();
       }
       function mpRenderPlayers() {
         var n = mpWelcomed ? mpRemotes.length + 1 : 0;
-        $("mp-count").textContent = mpWelcomed
-          ? n + (n === 1 ? " jogador online" : " jogadores online")
-          : (mpUiMode === "connecting" ? "Conectando…" : "Modo solo");
         var badge = $("mp-badge");
         badge.hidden = !mpWelcomed;
         badge.textContent = "● " + n + " online";
-        var list = $("mp-players"); list.innerHTML = "";
-        if (!mpWelcomed) return;
-        function chip(name, me) {
-          var c = document.createElement("span");
-          c.className = "mp-player" + (me ? " me" : "");
-          var dot = document.createElement("i"); c.appendChild(dot);
-          c.appendChild(document.createTextNode(name));
-          c.title = name;
-          list.appendChild(c);
-        }
-        chip(profile.name + " (você)", true);
-        mpRemotes.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
-          .forEach(function (r) { chip(r.name, false); });
       }
       function mpSameHostUrl() {
         return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
@@ -3356,8 +3300,8 @@
          ou hospedado em qualquer outro endereço, o jogo conecta nele
          sozinho. Se a página veio do próprio servidor oficial, continua
          conectando no mesmo host, como antes. Um endereço salvo pelo
-         usuário no painel Online tem prioridade sobre o padrão; campo
-         vazio volta ao padrão. */
+         usuário (salvo antes ou vindo de um backup importado) tem
+         prioridade sobre o padrão; sem endereço salvo, vale o padrão. */
       var MP_DEFAULT_SERVER_URL = "wss://pryx.onrender.com/ws";
       var MP_OFFICIAL_HOST = "pryx.onrender.com";
       function mpIsOfficialServerPage() {
@@ -3405,7 +3349,7 @@
       function mpConnect(rawUrl, autoProbe, isReconnect) {
         var url = mpNormalizeUrl(rawUrl);
         if (!url) {
-          mpSetStatus("Essa URL não parece válida. Cole o endereço do servidor, por exemplo https://pryx.onrender.com, e toque em Conectar.", "solo");
+          mpSetStatus("Endereço do servidor inválido; o hub continua solo.", "solo");
           toast("URL do servidor inválida");
           return;
         }
@@ -3444,20 +3388,19 @@
         mpSocket = null; mpWelcomed = false; mpMyId = null;
         mpClearRemotes();
         if (!mpWantConnected) {
-          /* ALTERAÇÃO (APK): solo após desconectar; Conectar volta ao oficial */
-          mpSetStatus("Você está jogando solo. Toque em Conectar para entrar no servidor oficial da Pryx e ver outros jogadores na praça.", "solo");
+          mpSetStatus("Você está jogando solo.", "solo");
           return;
         }
         if (mpAutoProbe) {
           /* a página veio de uma hospedagem comum, sem servidor do jogo:
              fica solo, sem erro e sem tentar de novo sozinho */
           mpWantConnected = false; mpAutoProbe = false;
-          mpSetStatus("Não encontrei um servidor multiplayer neste endereço, então o hub continua solo. Se o servidor estiver em outro lugar, cole a URL dele acima e toque em Conectar.", "solo");
+          mpSetStatus("Não encontrei um servidor multiplayer neste endereço, então o hub continua solo.", "solo");
           return;
         }
         var delay = Math.min(30, Math.pow(2, mpAttempt));
         mpAttempt++;
-        mpSetStatus("A conexão caiu. Tentando de novo em " + delay + "s — na hospedagem gratuita o servidor pode levar cerca de 1 minuto para acordar. Toque em Desconectar para parar.", "connecting");
+        mpSetStatus("A conexão caiu. Tentando de novo em " + delay + "s — na hospedagem gratuita o servidor pode levar cerca de 1 minuto para acordar.", "connecting");
         clearTimeout(mpReconnectTimer);
         mpReconnectTimer = setTimeout(function () {
           if (mpWantConnected) mpConnect(mpCurrentUrl, false, true);
@@ -3471,8 +3414,7 @@
         if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
         mpWelcomed = false; mpMyId = null;
         mpClearRemotes();
-        /* ALTERAÇÃO (APK): solo após desconectar; Conectar volta ao oficial */
-        mpSetStatus("Você está jogando solo. Toque em Conectar para entrar no servidor oficial da Pryx e ver outros jogadores na praça.", "solo");
+        mpSetStatus("Você está jogando solo.", "solo");
         if (was) mpAddChat(null, "Você saiu do servidor. O hub continua solo.", true);
       }
       function mpAutoConnectOnce() {
@@ -4114,27 +4056,11 @@
         });
       }
 
-      /* ---------- controles do painel Online / chat / emotes ---------- */
+      /* ---------- controles do chat / emotes ----------
+         ALTERAÇÃO: os controles do painel Online (campo de servidor e botão
+         Conectar) foram removidos junto com o conteúdo abaixo de
+         "Corrida dos Anéis"; a conexão automática ao entrar no Hub continua. */
       (function mpControls() {
-        var urlInput = $("mp-url");
-        urlInput.value = mpServerUrl;
-        /* ALTERAÇÃO (APK): campo vazio = servidor oficial da Pryx */
-        urlInput.placeholder = "Vazio = servidor oficial da Pryx (pryx.onrender.com)";
-        urlInput.addEventListener("input", function () {
-          mpServerUrl = urlInput.value.trim().slice(0, 500);
-          scheduleAutosave();
-        });
-        urlInput.addEventListener("keydown", function (e) {
-          if (e.key === "Enter") { e.preventDefault(); $("mp-connect").click(); }
-        });
-        $("mp-connect").addEventListener("click", function () {
-          if (mpWantConnected) { mpDisconnect(); return; }
-          mpServerUrl = urlInput.value.trim().slice(0, 500);
-          saveAutosaveNow();
-          /* ALTERAÇÃO (APK): endereço salvo tem prioridade; limpar o campo
-             e tocar em Conectar volta ao servidor oficial da Pryx */
-          mpConnect(mpResolveUrl(), false);
-        });
         $("mp-chat-form").addEventListener("submit", function (e) {
           e.preventDefault();
           var input = $("mp-chat-input");
