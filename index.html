@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <!-- ALTERAÇÃO (APK): cor da barra do sistema e modo app ao embutir em WebView -->
+    <meta name="theme-color" content="#0d0f1a" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" href="data:," />
     <!-- ALTERAÇÃO: nome da plataforma alterado para Pryx -->
     <title>Pryx — Avatar, Hub e Mini Jogos</title>
@@ -549,13 +552,14 @@
           <div class="online-card">
             <h3><span class="mp-dot" id="mp-dot"></span>Online
               <span class="mp-count" id="mp-count">Modo solo</span></h3>
-            <p class="mp-status" id="mp-status">Você está jogando solo. Conecte a um servidor para ver outros jogadores na praça, conversar e fazer emotes juntos.</p>
+            <!-- ALTERAÇÃO (APK): conexão automática no servidor oficial da Pryx -->
+            <p class="mp-status" id="mp-status">Ao entrar no Hub, o jogo conecta sozinho no servidor oficial da Pryx. Para conectar agora, toque no botão ao lado.</p>
             <div class="mp-url-row">
               <input type="url" id="mp-url" inputmode="url" autocomplete="off" spellcheck="false"
-                     aria-label="URL do servidor multiplayer" placeholder="URL do servidor (ex.: https://pryx.onrender.com)" />
+                     aria-label="URL do servidor multiplayer" placeholder="Vazio = servidor oficial da Pryx (pryx.onrender.com)" />
               <button class="btn primary" id="mp-connect">Conectar</button>
             </div>
-            <p class="mp-hint">A URL fica salva neste navegador. Deixe o campo vazio se esta página já foi aberta pelo próprio servidor do jogo. Na hospedagem gratuita o servidor dorme sem uso: a primeira conexão pode levar cerca de 1 minuto.</p>
+            <p class="mp-hint">O jogo conecta sozinho no servidor oficial da Pryx ao entrar no Hub — inclusive dentro do APK, sem precisar colar endereço nenhum. Se você salvar outro endereço aqui, ele tem prioridade e fica salvo neste navegador/app; limpe o campo e toque em Conectar para voltar ao servidor oficial. Na hospedagem gratuita o servidor dorme sem uso: a primeira conexão pode levar cerca de 1 minuto.</p>
             <div class="mp-players" id="mp-players" aria-label="Jogadores online"></div>
           </div>
 
@@ -2747,7 +2751,7 @@
         hubScene.add(avatar);
         drawNameTag();
         /* ALTERAÇÃO: garante a camada dos outros jogadores e tenta conectar
-           (URL salva ou o próprio servidor que serviu esta página) */
+           (URL salva ou, sem ela, o servidor oficial da Pryx — inclusive no APK) */
         mpEnsureRemoteGroup();
         if (!hubWorld) startGame("hub");
         else { updateHubStatus(); mpOnModeChange(hubMode); }
@@ -2901,10 +2905,30 @@
       function mpSameHostUrl() {
         return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
       }
+      /* ALTERAÇÃO (APK): servidor oficial da Pryx como endereço padrão.
+         Embutido num APK/WebView (file://, android_asset, origem sem host)
+         ou hospedado em qualquer outro endereço, o jogo conecta nele
+         sozinho. Se a página veio do próprio servidor oficial, continua
+         conectando no mesmo host, como antes. Um endereço salvo pelo
+         usuário no painel Online tem prioridade sobre o padrão; campo
+         vazio volta ao padrão. */
+      var MP_DEFAULT_SERVER_URL = "wss://pryx.onrender.com/ws";
+      var MP_OFFICIAL_HOST = "pryx.onrender.com";
+      function mpIsOfficialServerPage() {
+        return (location.protocol === "http:" || location.protocol === "https:") &&
+               location.hostname === MP_OFFICIAL_HOST;
+      }
+      function mpDefaultUrl() {
+        return mpIsOfficialServerPage() ? mpSameHostUrl() : MP_DEFAULT_SERVER_URL;
+      }
+      function mpResolveUrl() {
+        return mpServerUrl.trim() ? mpServerUrl.trim() : mpDefaultUrl();
+      }
       function mpNormalizeUrl(raw) {
         var s = String(raw || "").trim();
         if (!s) return null;
-        if (/^\/\//.test(s)) s = location.protocol + s;
+        /* ALTERAÇÃO (APK): em file:// não existe protocolo http para herdar */
+        if (/^\/\//.test(s)) s = (location.protocol === "http:" ? "http:" : "https:") + s;
         else if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
           s = (/^(localhost|127\.|192\.168\.|10\.)/i.test(s) ? "http://" : "https://") + s;
         }
@@ -2974,7 +2998,8 @@
         mpSocket = null; mpWelcomed = false; mpMyId = null;
         mpClearRemotes();
         if (!mpWantConnected) {
-          mpSetStatus("Você está jogando solo. Conecte a um servidor para ver outros jogadores na praça, conversar e fazer emotes juntos.", "solo");
+          /* ALTERAÇÃO (APK): solo após desconectar; Conectar volta ao oficial */
+          mpSetStatus("Você está jogando solo. Toque em Conectar para entrar no servidor oficial da Pryx e ver outros jogadores na praça.", "solo");
           return;
         }
         if (mpAutoProbe) {
@@ -3000,19 +3025,20 @@
         if (mpSocket) { try { mpSocket.close(); } catch (e) {} mpSocket = null; }
         mpWelcomed = false; mpMyId = null;
         mpClearRemotes();
-        mpSetStatus("Você está jogando solo. Conecte a um servidor para ver outros jogadores na praça, conversar e fazer emotes juntos.", "solo");
+        /* ALTERAÇÃO (APK): solo após desconectar; Conectar volta ao oficial */
+        mpSetStatus("Você está jogando solo. Toque em Conectar para entrar no servidor oficial da Pryx e ver outros jogadores na praça.", "solo");
         if (was) mpAddChat(null, "Você saiu do servidor. O hub continua solo.", true);
       }
       function mpAutoConnectOnce() {
         if (mpAutoTried || mpWantConnected) return;
         mpAutoTried = true;
-        if (mpServerUrl.trim()) mpConnect(mpServerUrl, false);
-        else if (location.protocol === "http:" || location.protocol === "https:") {
-          /* servido pelo próprio servidor multiplayer: conecta no mesmo host */
-          mpConnect(mpSameHostUrl(), true);
-        } else {
-          mpSetStatus("Você está jogando solo (arquivo local). Cole a URL do servidor multiplayer acima e toque em Conectar para jogar com outras pessoas na praça.", "solo");
-        }
+        /* ALTERAÇÃO (APK): conecta sozinho ao entrar no Hub, em qualquer
+           origem — endereço salvo tem prioridade; sem ele, servidor
+           oficial da Pryx (ou o próprio host, se a página veio dele).
+           Sem internet ou com o servidor dormindo, vale o comportamento
+           de sempre: aviso de ~1 minuto, reconexão automática com espera
+           crescente e hub solo com NPCs enquanto não conecta. */
+        mpConnect(mpResolveUrl(), false);
       }
 
       /* ---------- chat (lista + mensagens sobre o hub + balão) ---------- */
@@ -3609,9 +3635,8 @@
       (function mpControls() {
         var urlInput = $("mp-url");
         urlInput.value = mpServerUrl;
-        if (location.protocol === "http:" || location.protocol === "https:") {
-          urlInput.placeholder = "Vazio = servidor desta página (" + location.host + ")";
-        }
+        /* ALTERAÇÃO (APK): campo vazio = servidor oficial da Pryx */
+        urlInput.placeholder = "Vazio = servidor oficial da Pryx (pryx.onrender.com)";
         urlInput.addEventListener("input", function () {
           mpServerUrl = urlInput.value.trim().slice(0, 500);
           scheduleAutosave();
@@ -3623,13 +3648,9 @@
           if (mpWantConnected) { mpDisconnect(); return; }
           mpServerUrl = urlInput.value.trim().slice(0, 500);
           saveAutosaveNow();
-          if (mpServerUrl) mpConnect(mpServerUrl, false);
-          else if (location.protocol === "http:" || location.protocol === "https:") {
-            mpConnect(mpSameHostUrl(), false);
-          } else {
-            mpSetStatus("Cole a URL do servidor multiplayer acima (por exemplo https://pryx.onrender.com) e toque em Conectar.", "solo");
-            urlInput.focus();
-          }
+          /* ALTERAÇÃO (APK): endereço salvo tem prioridade; limpar o campo
+             e tocar em Conectar volta ao servidor oficial da Pryx */
+          mpConnect(mpResolveUrl(), false);
         });
         $("mp-chat-form").addEventListener("submit", function (e) {
           e.preventDefault();
