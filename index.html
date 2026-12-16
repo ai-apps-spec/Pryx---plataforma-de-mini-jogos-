@@ -2,7 +2,8 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- ALTERAÇÃO: interactive-widget faz o teclado redimensionar a área visível, para o chat sobreposto caber sem rolar a página -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
     <!-- ALTERAÇÃO (APK): cor da barra do sistema e modo app ao embutir em WebView -->
     <meta name="theme-color" content="#0d0f1a" />
@@ -201,13 +202,49 @@
       .hub-plate b{display:block;font-size:1.08rem;font-weight:900;line-height:1.15}
       .hub-plate span{display:block;color:#c6cbf0;font-size:.86rem;font-weight:600;margin-top:2px;line-height:1.35}
       .hub-plate .hub-status{color:var(--coin);font-weight:900;font-variant-numeric:tabular-nums}
-      .hub-tools{margin-left:auto;display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+      /* ALTERAÇÃO: ferramentas do hub em coluna, para o ícone de chat ficar logo abaixo de "Som" */
+      .hub-tools{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
       .hub-btn{
         padding:9px 15px;border-radius:999px;font-weight:800;font-size:.88rem;
         background:rgba(13,15,26,.68);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(9px);transition:.15s;
       }
       .hub-btn:hover{background:rgba(124,92,255,.65)}
       .hub-btn[hidden]{display:none}
+      /* ALTERAÇÃO: chat sobreposto ao jogo — botão com ícone SVG abaixo de
+         "Som" abre um painel flutuante; nada empurra o layout nem exige
+         rolar a página, inclusive com o teclado aberto no celular */
+      .hub-chat-wrap{position:relative;display:flex;justify-content:flex-end}
+      .hub-chat-btn{
+        position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;
+        background:rgba(13,15,26,.68);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(9px);transition:.15s;
+      }
+      .hub-chat-btn:hover{background:rgba(124,92,255,.65)}
+      .hub-chat-btn[aria-expanded="true"]{background:linear-gradient(135deg,var(--accent),#9d5cff);border-color:rgba(255,255,255,.5)}
+      .hub-chat-btn svg{display:block}
+      .hub-chat-badge{
+        position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+        display:grid;place-items:center;background:var(--pink);color:#2b0a1a;font-size:.72rem;font-weight:900;
+        border:2px solid rgba(13,15,26,.85);font-variant-numeric:tabular-nums;
+      }
+      .hub-chat-badge[hidden]{display:none}
+      .mp-chat-panel{
+        position:absolute;top:calc(100% + 10px);right:0;z-index:9;
+        width:min(340px,calc(100vw - 28px));max-height:min(430px,60dvh);
+        display:flex;flex-direction:column;padding:14px;
+        background:rgba(17,20,40,.92);border:1px solid rgba(255,255,255,.18);border-radius:20px;
+        backdrop-filter:blur(14px);box-shadow:0 24px 54px rgba(0,0,0,.5);animation:fade .2s ease;
+      }
+      .mp-chat-panel[hidden]{display:none}
+      .mp-chat-head{display:flex;align-items:center;gap:8px}
+      .mp-chat-head h3{margin:0;font-size:1rem;font-weight:900}
+      .mp-chat-close{
+        margin-left:auto;width:34px;height:34px;min-height:34px;border-radius:11px;display:grid;place-items:center;
+        background:var(--bg2);border:1px solid var(--line);font-size:1.05rem;font-weight:900;line-height:1;
+      }
+      .mp-chat-close:hover{border-color:var(--accent)}
+      .mp-chat-panel .mp-chat-list{flex:1 1 auto;height:auto;min-height:84px;margin:11px 0;overscroll-behavior:contain;touch-action:pan-y}
+      .mp-chat-panel .mp-emotes{margin-top:11px}
+      .hub-card.chat-open .mp-feed{display:none}
       .hub-controls{position:absolute;inset:auto 0 0 0;z-index:5;pointer-events:none;
         padding:0 18px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
       .joystick{
@@ -282,7 +319,8 @@
       }
       .mp-feed-msg b{color:var(--accent2);font-weight:900}
       .mp-feed-msg.system{color:#fde68a;font-weight:800}
-      .online-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+      /* ALTERAÇÃO: só o painel Online fica abaixo do hub; o chat virou painel sobreposto */
+      .online-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
       .online-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;min-width:0}
       .online-card h3{margin:0;font-size:1.08rem;font-weight:900;display:flex;align-items:center;gap:9px}
       .mp-dot{width:11px;height:11px;border-radius:50%;background:#64748b;flex:none}
@@ -414,6 +452,9 @@
         .hub-hint{display:none}
         /* ALTERAÇÃO: multiplayer no celular — feed abaixo da placa, painel empilhado */
         .mp-feed{top:152px;left:10px;width:min(300px,62vw)}
+        /* ALTERAÇÃO: chat sobreposto no celular — cabe na tela com o teclado aberto */
+        .hub-chat-btn{width:46px;height:46px}
+        .mp-chat-panel{width:min(320px,calc(100vw - 24px));max-height:min(380px,54dvh);padding:12px}
         .mp-feed-msg{font-size:.82rem;padding:6px 10px}
         .online-wrap{grid-template-columns:minmax(0,1fr)}
         .mp-badge{padding:8px 11px;font-size:.8rem}
@@ -461,8 +502,7 @@
             <div class="stage-hud">
               <div class="who"><b id="hud-name">Void</b><span id="hud-user">@void</span></div>
               <div class="stage-tools">
-                <button class="icon-btn" id="btn-left" title="Girar para a esquerda" aria-label="Girar para a esquerda">⟲</button>
-                <button class="icon-btn" id="btn-right" title="Girar para a direita" aria-label="Girar para a direita">⟳</button>
+                <!-- ALTERAÇÃO: botões de girar removidos — arraste com o dedo/mouse para girar -->
                 <button class="icon-btn" id="btn-zoom-in" title="Aproximar" aria-label="Aproximar">+</button>
                 <button class="icon-btn" id="btn-zoom-out" title="Afastar" aria-label="Afastar">−</button>
               </div>
@@ -502,7 +542,7 @@
 
       <!-- ============ HUB + MINI JOGOS ============ -->
       <section class="view" id="view-hub">
-        <div class="hub-card">
+        <div class="hub-card" id="hub-card">
           <div id="hub-stage" aria-label="Hub 3D. Ande com WASD ou pelo joystick e entre nos portais dos jogos."></div>
           <div class="hub-hud">
             <div class="hub-plate">
@@ -513,9 +553,42 @@
             <div class="hub-tools">
               <!-- ALTERAÇÃO: contador de jogadores online sobre o hub -->
               <div class="mp-badge" id="mp-badge" hidden>● 0 online</div>
-              <button class="hub-btn" id="hub-cam-left" title="Girar câmera" aria-label="Girar câmera para a esquerda">⟲</button>
-              <button class="hub-btn" id="hub-cam-right" title="Girar câmera" aria-label="Girar câmera para a direita">⟳</button>
+              <!-- ALTERAÇÃO: botões de girar a câmera removidos — arraste com o dedo/mouse; pinça/rolagem dá zoom -->
               <button class="hub-btn" id="hub-sound" aria-pressed="true">Som ligado</button>
+              <!-- ALTERAÇÃO: chat fora de baixo do hub — ícone SVG logo abaixo de "Som"
+                   abre o painel sobreposto ao jogo, sem rolar a página -->
+              <div class="hub-chat-wrap">
+                <button class="hub-chat-btn" id="hub-chat-toggle" aria-expanded="false" aria-controls="mp-chat-panel" aria-label="Abrir chat" title="Chat">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M20 3.5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3.5v4.2L13 18.5h7a2 2 0 0 0 2-2v-11a2 2 0 0 0-2-2Z"
+                          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="7.6" cy="11" r="1.35" fill="currentColor"/>
+                    <circle cx="12" cy="11" r="1.35" fill="currentColor"/>
+                    <circle cx="16.4" cy="11" r="1.35" fill="currentColor"/>
+                  </svg>
+                  <span class="hub-chat-badge" id="hub-chat-badge" hidden>0</span>
+                </button>
+                <section class="mp-chat-panel" id="mp-chat-panel" hidden aria-label="Chat da praça">
+                  <div class="mp-chat-head">
+                    <h3>Chat da praça</h3>
+                    <button class="mp-chat-close" id="mp-chat-close" aria-label="Fechar chat" title="Fechar chat">×</button>
+                  </div>
+                  <div class="mp-chat-list" id="mp-chat-list" aria-live="polite">
+                    <p class="mp-chat-empty" id="mp-chat-empty">Conecte-se ao servidor para conversar com quem estiver na praça.</p>
+                  </div>
+                  <form class="mp-chat-form" id="mp-chat-form">
+                    <input type="text" id="mp-chat-input" maxlength="200" autocomplete="off" enterkeyhint="send"
+                           aria-label="Mensagem do chat" placeholder="Escreva uma mensagem…" />
+                    <button class="btn primary" type="submit" id="mp-chat-send">Enviar</button>
+                  </form>
+                  <div class="mp-emotes" role="group" aria-label="Emotes no hub">
+                    <button class="emote" data-hub-emote="acenar">Acenar</button>
+                    <button class="emote" data-hub-emote="dancar">Dançar</button>
+                    <button class="emote" data-hub-emote="pular">Pular</button>
+                    <button class="emote" data-hub-emote="girar">Girar</button>
+                  </div>
+                </section>
+              </div>
               <button class="hub-btn" id="hub-restart" hidden>Reiniciar</button>
               <button class="hub-btn" id="hub-exit" hidden>Sair do jogo</button>
             </div>
@@ -547,7 +620,7 @@
           <button class="btn" data-play="aneis">Corrida dos Anéis</button>
         </div>
 
-        <!-- ALTERAÇÃO: painel Online (servidor multiplayer) + chat do hub -->
+        <!-- ALTERAÇÃO: painel Online (servidor multiplayer); o chat fica sobreposto ao hub, no ícone abaixo de "Som" -->
         <div class="online-wrap">
           <div class="online-card">
             <h3><span class="mp-dot" id="mp-dot"></span>Online
@@ -563,23 +636,7 @@
             <div class="mp-players" id="mp-players" aria-label="Jogadores online"></div>
           </div>
 
-          <div class="online-card">
-            <h3>Chat da praça</h3>
-            <div class="mp-chat-list" id="mp-chat-list" aria-live="polite">
-              <p class="mp-chat-empty" id="mp-chat-empty">Conecte-se ao servidor para conversar com quem estiver na praça.</p>
-            </div>
-            <form class="mp-chat-form" id="mp-chat-form">
-              <input type="text" id="mp-chat-input" maxlength="200" autocomplete="off"
-                     aria-label="Mensagem do chat" placeholder="Escreva uma mensagem…" />
-              <button class="btn primary" type="submit" id="mp-chat-send">Enviar</button>
-            </form>
-            <div class="mp-emotes" role="group" aria-label="Emotes no hub">
-              <button class="emote" data-hub-emote="acenar">Acenar</button>
-              <button class="emote" data-hub-emote="dancar">Dançar</button>
-              <button class="emote" data-hub-emote="pular">Pular</button>
-              <button class="emote" data-hub-emote="girar">Girar</button>
-            </div>
-          </div>
+          <!-- ALTERAÇÃO: o chat não fica mais aqui embaixo — abre pelo ícone SVG abaixo de "Som", sobre o jogo -->
         </div>
       </section>
 
@@ -1406,8 +1463,7 @@
         e.preventDefault();
         camDist = Math.max(4.6, Math.min(11, camDist + Math.sign(e.deltaY) * 0.55));
       }, { passive: false });
-      $("btn-left").addEventListener("click", function () { targetRotY -= Math.PI / 4; });
-      $("btn-right").addEventListener("click", function () { targetRotY += Math.PI / 4; });
+      /* ALTERAÇÃO: sem botões de girar — arrastar gira, pinça/rolagem e +/− dão zoom */
       $("btn-zoom-in").addEventListener("click", function () { camDist = Math.max(4.6, camDist - 0.8); });
       $("btn-zoom-out").addEventListener("click", function () { camDist = Math.min(11, camDist + 0.8); });
 
@@ -1849,6 +1905,7 @@
       var hubMode = "hub", hubRunning = false, hubLastT = 0, hubTime = 0;
       var player = { pos: null, vel: null, velY: 0, heading: Math.PI, grounded: true, walkPhase: 0, standing: null };
       var camYaw = 0, camPitch = 0.42, camDistHub = 9.5, camPos = null;
+      var hubCamDistCustom = false; /* ALTERAÇÃO: zoom por pinça/rolagem do jogador */
       var keys = {}, joyVec = { x: 0, y: 0 }, jumpQueued = false;
       var interactTarget = null, npcs = [], portalDiscs = [], clouds = [], bursts = [];
       var dynPlatforms = [], coinItems = [], ringItems = [], checkpoints = [], beacon = null, lavaTex = null, fountainTop = null;
@@ -2693,7 +2750,8 @@
         var w = el.clientWidth || 800, h = el.clientHeight || 520;
         hubRenderer.setSize(w, h);
         hubCamera.aspect = w / h;
-        camDistHub = hubCamera.aspect < 0.8 ? 12.5 : 9.5;
+        /* ALTERAÇÃO: só usa a distância padrão se o jogador não deu zoom (pinça/rolagem) */
+        if (!hubCamDistCustom) camDistHub = hubCamera.aspect < 0.8 ? 12.5 : 9.5;
         hubCamera.updateProjectionMatrix();
       }
       function drawNameTag() {
@@ -2788,25 +2846,61 @@
         keys[e.code] = true;
         if (e.code === "Space" && !e.repeat) { jumpQueued = true; ensureAudio(); }
         if (e.code === "KeyE" && !e.repeat) doInteract();
+        /* ALTERAÇÃO: com o chat aberto, Esc só recolhe o painel */
+        if (e.code === "Escape" && mpChatOpen) { mpChatSetOpen(false); return; }
         if (e.code === "Escape" && hubMode !== "hub") startGame("hub");
       });
       window.addEventListener("keyup", function (e) { keys[e.code] = false; });
       (function hubControls() {
+        /* ALTERAÇÃO: câmera só com os dedos/mouse — arrastar gira,
+           pinça de dois dedos e rolagem dão zoom (botões removidos) */
         var stage = $("hub-stage"), drag = null;
+        var camPointers = {}, pinchDist = 0;
+        function pinchNow() {
+          var pts = Object.keys(camPointers).map(function (k) { return camPointers[k]; });
+          return pts.length === 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0;
+        }
         stage.addEventListener("pointerdown", function (e) {
-          drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          camPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+          if (Object.keys(camPointers).length === 2) { pinchDist = pinchNow(); drag = null; }
+          else drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
           stage.setPointerCapture(e.pointerId);
           ensureAudio();
         });
         stage.addEventListener("pointermove", function (e) {
+          if (!camPointers[e.pointerId]) return;
+          camPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+          if (Object.keys(camPointers).length === 2) {
+            var d = pinchNow();
+            if (pinchDist && d) {
+              camDistHub = Math.max(5.5, Math.min(17, camDistHub - (d - pinchDist) * 0.035));
+              hubCamDistCustom = true;
+            }
+            pinchDist = d;
+            return;
+          }
           if (!drag || e.pointerId !== drag.id) return;
           camYaw -= (e.clientX - drag.x) * 0.0052;
           camPitch = Math.max(0.14, Math.min(1.05, camPitch + (e.clientY - drag.y) * 0.004));
           drag.x = e.clientX; drag.y = e.clientY;
         });
-        function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null; }
+        function endDrag(e) {
+          delete camPointers[e.pointerId];
+          pinchDist = 0;
+          var rest = Object.keys(camPointers);
+          if (rest.length === 1) {
+            /* volta a arrastar do ponto atual do dedo que ficou, sem pulo de câmera */
+            var pt = camPointers[rest[0]];
+            drag = { id: Number(rest[0]), x: pt.x, y: pt.y };
+          } else if (drag && e.pointerId === drag.id) drag = null;
+        }
         stage.addEventListener("pointerup", endDrag);
         stage.addEventListener("pointercancel", endDrag);
+        stage.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          camDistHub = Math.max(5.5, Math.min(17, camDistHub + Math.sign(e.deltaY) * 0.9));
+          hubCamDistCustom = true;
+        }, { passive: false });
 
         var joy = $("joystick"), knob = $("joystick-knob"), joyId = null;
         function joyMove(e) {
@@ -2838,8 +2932,7 @@
         $("hub-restart").addEventListener("click", function () { startGame(hubMode); });
         $("win-again").addEventListener("click", function () { startGame(hubMode); });
         $("win-hub").addEventListener("click", function () { startGame("hub"); });
-        $("hub-cam-left").addEventListener("click", function () { camYaw += Math.PI / 4; });
-        $("hub-cam-right").addEventListener("click", function () { camYaw -= Math.PI / 4; });
+        /* ALTERAÇÃO: botões de girar a câmera removidos — arrastar/pinça cuidam da câmera */
         $("hub-sound").addEventListener("click", function () {
           soundOn = !soundOn;
           this.textContent = soundOn ? "Som ligado" : "Som desligado";
@@ -3041,7 +3134,36 @@
         mpConnect(mpResolveUrl(), false);
       }
 
-      /* ---------- chat (lista + mensagens sobre o hub + balão) ---------- */
+      /* ---------- chat (painel sobreposto + mensagens sobre o hub + balão) ---------- */
+      /* ALTERAÇÃO: o chat abre pelo ícone SVG abaixo de "Som" como painel
+         sobre o jogo e recolhe pelo ícone, pelo × ou com Esc — sem empurrar
+         o layout e sem rolar a página. Mensagem nova com o painel fechado
+         acende o contador no ícone. */
+      var mpChatOpen = false, mpChatUnread = 0;
+      function mpChatBadgeRender() {
+        var badge = $("hub-chat-badge");
+        badge.hidden = mpChatUnread <= 0;
+        badge.textContent = mpChatUnread > 9 ? "9+" : String(mpChatUnread);
+      }
+      function mpChatSetOpen(open) {
+        mpChatOpen = open;
+        $("mp-chat-panel").hidden = !open;
+        var toggle = $("hub-chat-toggle");
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-label", open ? "Fechar chat" : "Abrir chat");
+        $("hub-card").classList.toggle("chat-open", open);
+        if (open) {
+          mpChatUnread = 0; mpChatBadgeRender();
+          var list = $("mp-chat-list");
+          list.scrollTop = list.scrollHeight;
+          /* no mouse já foca para digitar; no toque, o teclado só abre ao tocar no campo */
+          if (window.matchMedia && window.matchMedia("(pointer:fine)").matches) {
+            $("mp-chat-input").focus({ preventScroll: true });
+          }
+        } else if (document.activeElement === $("mp-chat-input")) {
+          $("mp-chat-input").blur();
+        }
+      }
       function mpAddChat(name, text, system) {
         var list = $("mp-chat-list");
         var empty = $("mp-chat-empty");
@@ -3067,6 +3189,10 @@
         feed.appendChild(msg);
         while (feed.children.length > 4) feed.removeChild(feed.firstChild);
         setTimeout(function () { if (msg.parentNode) msg.remove(); }, 7000);
+        /* ALTERAÇÃO: contador de mensagens novas no ícone, com o painel fechado */
+        if (!mpChatOpen && !system && name && name !== profile.name) {
+          mpChatUnread++; mpChatBadgeRender();
+        }
       }
       function mpMakeBubble() {
         var canvas = document.createElement("canvas");
@@ -3402,7 +3528,7 @@
           mpWelcomed = true;
           mpClearRemotes();
           if (Array.isArray(data.players)) data.players.forEach(mpUpsertRemote);
-          mpSetStatus("Online! Você está na Praça Central com os outros jogadores. Converse pelo chat e use os emotes abaixo.", "on");
+          mpSetStatus("Online! Você está na Praça Central com os outros jogadores. Toque no ícone de chat abaixo de Som para conversar e usar os emotes.", "on");
           mpAddChat(null, "Você entrou na praça.", true);
           mpLastSent = null;
           if (hubMode !== "hub" || currentView !== "hub") mpSendIdleOnce();
@@ -3673,6 +3799,12 @@
             ensureAudio();
             mpStartLocalEmote(btn.getAttribute("data-hub-emote"));
           });
+        });
+        /* ALTERAÇÃO: ícone de chat abaixo de "Som" abre/recolhe o painel sobreposto */
+        $("hub-chat-toggle").addEventListener("click", function () { mpChatSetOpen(!mpChatOpen); });
+        $("mp-chat-close").addEventListener("click", function () { mpChatSetOpen(false); });
+        $("mp-chat-panel").addEventListener("keydown", function (e) {
+          if (e.key === "Escape") { e.stopPropagation(); mpChatSetOpen(false); }
         });
         mpRenderPlayers();
       })();
