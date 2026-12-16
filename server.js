@@ -3,6 +3,7 @@
 //
 // - HTTP: serve o jogo (index.html na raiz ou em public/) em /
 // - GET /health -> {"ok":true,"players":N}
+// - GET /version.json -> {"version":"x.y.z",...} (atualizador automático)
 // - WebSocket em /ws, mensagens JSON em texto (ver README.md)
 
 'use strict';
@@ -13,6 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 
+const APP_VERSION = '1.0.2';
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -231,6 +233,22 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/health') {
     const body = JSON.stringify({ ok: true, players: players.size });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return;
+  }
+
+  if (pathname === '/version.json') {
+    const body = JSON.stringify({
+      version: APP_VERSION,
+      name: 'Pryx',
+      url: 'https://pryx.onrender.com/',
+      apk: 'https://github.com/ai-apps-spec/Pryx---plataforma-de-mini-jogos-/releases/latest',
+    });
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(body),
