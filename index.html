@@ -10,7 +10,7 @@
     <!-- ALTERAÇÃO (atualizador automático): versão embutida desta página.
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada e aplica a versão mais nova sozinho. -->
-    <meta name="pryx-version" content="1.1.0" />
+    <meta name="pryx-version" content="1.1.1" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -550,6 +550,99 @@
         .jump-btn{width:80px;height:80px;right:14px}
         .win-card{padding:22px 18px}
       }
+
+      /* ALTERAÇÃO (mini jogos na horizontal): dentro de qualquer mini jogo
+         o palco ocupa a tela inteira em paisagem, em qualquer dispositivo.
+         Hub, avatar, perfil e catálogo continuam normais (podem ficar em
+         pé). Os recuos respeitam o notch (safe-area) dos dois lados. */
+      body.in-mini-game{overflow:hidden}
+      body.in-mini-game .hub-card{
+        position:fixed;inset:0;z-index:40;height:100vh;height:100dvh;min-height:0;
+        border:0;border-radius:0;
+      }
+      body.in-mini-game .hub-hud{
+        left:max(14px,env(safe-area-inset-left,0px));
+        right:max(14px,env(safe-area-inset-right,0px));
+        top:max(12px,env(safe-area-inset-top,0px));
+      }
+      body.in-mini-game .joystick{left:max(18px,env(safe-area-inset-left,0px))}
+      body.in-mini-game .jump-btn{right:max(18px,env(safe-area-inset-right,0px))}
+      body.in-mini-game .mp-feed{left:max(14px,env(safe-area-inset-left,0px))}
+      body.in-mini-game .mp-chat-panel{max-height:min(430px,calc(100dvh - 130px))}
+      /* ALTERAÇÃO (mini jogos na horizontal): aviso quando não dá para
+         travar a rotação (ex.: iPhone no navegador) e a tela está em pé —
+         o jogo pausa atrás dele e retoma sozinho ao virar */
+      .rotate-overlay{
+        position:absolute;inset:0;z-index:20;display:grid;place-items:center;
+        padding:24px;text-align:center;
+        background:
+          radial-gradient(560px 360px at 50% 0%, rgba(124,92,255,.4), transparent 65%),
+          radial-gradient(460px 320px at 85% 100%, rgba(34,211,238,.22), transparent 60%),
+          rgba(10,12,24,.92);
+        backdrop-filter:blur(6px);
+      }
+      .rotate-overlay[hidden]{display:none}
+      .rotate-card{
+        display:flex;flex-direction:column;align-items:center;gap:14px;
+        max-width:430px;animation:fade .25s ease;
+      }
+      .rotate-phone{width:96px;height:96px;display:grid;place-items:center;color:var(--accent2)}
+      .rotate-phone svg{display:block;animation:rotatePhone 2.4s ease-in-out infinite;transform-origin:50% 50%}
+      @keyframes rotatePhone{
+        0%,20%{transform:rotate(0deg)}
+        50%,80%{transform:rotate(90deg)}
+        100%{transform:rotate(0deg)}
+      }
+      .rotate-paused{
+        display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;
+        background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.55);
+        color:#fde68a;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;
+      }
+      .rotate-paused i{width:8px;height:8px;border-radius:50%;background:var(--coin)}
+      .rotate-card h2{margin:0;font-size:1.55rem;font-weight:900;line-height:1.2}
+      .rotate-card p{margin:0;color:#c6cbf0;font-weight:600;line-height:1.55}
+      .rotate-exit{padding:13px 26px;font-size:1rem;border-radius:999px;margin-top:4px}
+      /* ALTERAÇÃO (mini jogos na horizontal): paisagem baixa (celular
+         deitado) — HUD, placar, chat e controles compactos para caber
+         sem cobrir o jogo */
+      @media (max-height:540px){
+        body.in-mini-game .hub-plate{max-width:min(440px,52vw);padding:8px 12px}
+        body.in-mini-game .hub-plate b{font-size:.98rem}
+        body.in-mini-game .hub-plate span{font-size:.78rem}
+        body.in-mini-game .mp-scoreboard{margin-top:6px;padding-top:5px}
+        body.in-mini-game .mp-scoreboard li{font-size:.78rem}
+        body.in-mini-game .mp-scoreboard li:nth-child(n+5){display:none}
+        body.in-mini-game .hub-btn{padding:7px 12px;font-size:.8rem}
+        body.in-mini-game .mp-badge{padding:7px 11px;font-size:.78rem}
+        body.in-mini-game .hub-chat-btn{width:42px;height:42px}
+        body.in-mini-game .hub-tools{gap:6px}
+        body.in-mini-game .joystick{
+          width:100px;height:100px;
+          bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        }
+        body.in-mini-game .jump-btn{
+          width:74px;height:74px;font-size:.92rem;
+          bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        }
+        body.in-mini-game .hub-hint{display:none}
+        body.in-mini-game .hub-card.in-game .mp-feed{
+          bottom:calc(124px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+          width:min(300px,36vw);
+        }
+        body.in-mini-game .mp-feed-msg{font-size:.8rem;padding:6px 10px}
+        body.in-mini-game .mp-chat-panel{
+          width:min(330px,calc(100vw - 24px));
+          max-height:calc(100dvh - 116px);padding:12px;
+        }
+        body.in-mini-game .win-card{
+          padding:18px 20px;max-height:calc(100dvh - 28px);overflow-y:auto;
+        }
+        body.in-mini-game .win-card .win-medal{width:46px;height:46px;font-size:1.4rem;margin-bottom:8px}
+        body.in-mini-game .win-card h2{font-size:1.3rem}
+        .rotate-card{gap:10px}
+        .rotate-phone{width:72px;height:72px}
+        .rotate-card h2{font-size:1.3rem}
+      }
       @media (prefers-reduced-motion:reduce){
         .view.active{animation:none} .xpbar i{transition:none}
         .toast,.toast.show{transform:translateX(-50%)}
@@ -561,6 +654,7 @@
         .achievement-toast,.achievement-toast.show{transform:translate(-50%,0);transition:opacity .2s ease,visibility 0s linear .2s}
         .achievement-toast.show{transition:opacity .2s ease,visibility 0s}
         .update-spinner{animation:none}
+        .rotate-phone svg{animation:none;transform:rotate(90deg)}
       }
     </style>
   </head>
@@ -722,6 +816,28 @@
               </div>
             </div>
           </div>
+          <!-- ALTERAÇÃO (mini jogos na horizontal): quando a rotação não
+               pode ser travada e a tela está em pé, este aviso cobre o
+               jogo (pausado) até virar para a horizontal -->
+          <div class="rotate-overlay" id="rotate-overlay" hidden role="alertdialog"
+               aria-labelledby="rotate-title" aria-describedby="rotate-text">
+            <div class="rotate-card">
+              <div class="rotate-phone" aria-hidden="true">
+                <svg viewBox="0 0 96 96" width="96" height="96" fill="none" focusable="false">
+                  <rect x="34" y="10" width="28" height="76" rx="7" stroke="currentColor" stroke-width="4"/>
+                  <line x1="43" y1="76" x2="53" y2="76" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M14 30a38 38 0 0 1 12-14" stroke="#a3e635" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M27 8l-1 9-9-2" stroke="#a3e635" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M82 66a38 38 0 0 1-12 14" stroke="#a3e635" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M69 88l1-9 9 2" stroke="#a3e635" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="rotate-paused"><i aria-hidden="true"></i>Jogo pausado</span>
+              <h2 id="rotate-title">Vire o celular para jogar na horizontal</h2>
+              <p id="rotate-text">Este mini jogo é jogado com a tela deitada. O cronômetro só volta a andar quando a tela estiver na horizontal.</p>
+              <button class="btn primary rotate-exit" id="rotate-exit">Sair do jogo</button>
+            </div>
+          </div>
         </div>
         <div class="hub-under">
           <button class="btn" data-play="obby">Parkour Neon</button>
@@ -739,7 +855,7 @@
       <section class="view" id="view-jogos">
         <div class="games-head">
           <h2>Jogos</h2>
-          <p>Três mini jogos online — entre pelo catálogo ou pelos portais da praça e jogue com quem estiver na mesma sala, com placar ao vivo. Vencer rende XP e moedas.</p>
+          <p>Três mini jogos online, jogados com a tela na horizontal — entre pelo catálogo ou pelos portais da praça e jogue com quem estiver na mesma sala, com placar ao vivo. Vencer rende XP e moedas.</p>
         </div>
         <div class="games-grid">
           <article class="game-card">
@@ -862,7 +978,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.0</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.1</p>
             </div>
 
             <div class="side-card">
@@ -925,7 +1041,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.0";
+        var PRYX_VERSION = "1.1.1";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -2435,6 +2551,8 @@
          1) crie a entrada dele aqui com um "room" único e estável;
          2) monte o cenário dele em startGame (builder do mundo);
          3) ponha um botão data-play="<id>" no catálogo/portais.
+         Nada mais: online e tela na horizontal (paisagem, com pausa em
+         pé) são automáticos para qualquer jogo deste registro.
          Opcional: "onlineState" devolve {progress:0..1, score, label, ...}
          para o placar mostrar o progresso detalhado; sem ele, o placar
          mostra o jogador como "Jogando" e presença/chat já funcionam.
@@ -2909,6 +3027,178 @@
         });
         hubGroup = null;
       }
+      /* ================= MINI JOGOS NA HORIZONTAL =================
+         ALTERAÇÃO: ao entrar em QUALQUER mini jogo (atual ou futuro do
+         registro GAME_INFO) a tela fica na horizontal (paisagem), no
+         celular ou em qualquer outro dispositivo; ao voltar ao hub,
+         destrava e volta ao normal. Hub, avatar, perfil e catálogo
+         continuam podendo ficar em pé.
+         Ordem ao entrar: 1) ponte do APK Android
+         (window.PryxAndroid.setLandscape) gira a tela de verdade;
+         2) no navegador/PWA, screen.orientation.lock("landscape"),
+         pedindo fullscreen antes em telas de toque quando o navegador
+         exige; 3) onde não dá para travar (ex.: iPhone no navegador) e
+         a tela está em pé, o aviso "Vire o celular…" cobre o jogo e o
+         cronômetro pausa até virar. Nada quebra se alguma API faltar
+         ou for recusada. */
+      var landscapeActive = false, landscapeGen = 0;
+      var landscapeBridge = false, landscapeLocked = false;
+      var landscapeFullscreenOurs = false, gamePausedPortrait = false;
+      function viewportIsPortrait() {
+        return window.innerHeight >= window.innerWidth;
+      }
+      function updateRotateOverlay() {
+        var show = landscapeActive && hubMode !== "hub" && viewportIsPortrait();
+        if (show && !gamePausedPortrait) {
+          /* pausa limpa: nenhum movimento fica "grudado" para a volta */
+          keys = {}; joyVec.x = 0; joyVec.y = 0; jumpQueued = false;
+          var knob = $("joystick-knob");
+          if (knob) knob.style.transform = "translate(-50%,-50%)";
+        }
+        gamePausedPortrait = show;
+        var overlay = $("rotate-overlay");
+        if (overlay) {
+          overlay.hidden = !show;
+          if (show) {
+            var title = (GAME_INFO[hubMode] || {}).title || "Este mini jogo";
+            $("rotate-text").textContent = title + " é jogado com a tela deitada. " +
+              "O jogo está pausado e o cronômetro só volta a andar quando a tela " +
+              "estiver na horizontal. No computador, alargue a janela.";
+          }
+        }
+      }
+      function unlockOrientation() {
+        landscapeLocked = false;
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === "function") {
+            screen.orientation.unlock();
+          }
+        } catch (e) { /* já estava destravado */ }
+      }
+      function tryLockLandscape(gen) {
+        try {
+          if (!screen.orientation || typeof screen.orientation.lock !== "function") return;
+          var p = screen.orientation.lock("landscape");
+          if (p && typeof p.then === "function") {
+            p.then(function () {
+              if (gen === landscapeGen && landscapeActive) landscapeLocked = true;
+              else unlockOrientation(); /* saiu do jogo enquanto travava */
+            }, function () { /* recusado: o aviso em pé cobre */ });
+          }
+        } catch (e) { /* sem trava neste navegador: o aviso em pé cobre */ }
+      }
+      function fullscreenElementNow() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function exitOurFullscreen() {
+        if (!landscapeFullscreenOurs) return;
+        landscapeFullscreenOurs = false;
+        try {
+          var p = document.exitFullscreen ? document.exitFullscreen()
+                : (document.webkitExitFullscreen && document.webkitExitFullscreen());
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } catch (e) { /* já saiu do fullscreen */ }
+      }
+      function applyGameLandscape() {
+        var wasActive = landscapeActive;
+        landscapeActive = true;
+        document.body.classList.add("in-mini-game");
+        updateRotateOverlay();
+        if (wasActive) return; /* reiniciar o jogo não gira de novo */
+        var gen = ++landscapeGen;
+        /* 1) APK Android: a ponte gira a tela de verdade */
+        try {
+          if (window.PryxAndroid && typeof window.PryxAndroid.setLandscape === "function") {
+            window.PryxAndroid.setLandscape(true);
+            landscapeBridge = true;
+            return;
+          }
+        } catch (e) { /* ponte falhou: segue pelo caminho do navegador */ }
+        /* 2) navegador/PWA: em telas de toque pede fullscreen (o Chrome
+           Android só trava a rotação em fullscreen); no computador, que
+           já está na horizontal, não força fullscreen */
+        var coarse = false;
+        try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
+        var el = document.documentElement;
+        var canFullscreen = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+        if (!coarse || !canFullscreen || fullscreenElementNow()) {
+          tryLockLandscape(gen);
+          return;
+        }
+        function onFullscreen() {
+          if (gen !== landscapeGen || !landscapeActive) {
+            landscapeFullscreenOurs = true;
+            exitOurFullscreen(); /* saiu do jogo enquanto abria */
+            return;
+          }
+          landscapeFullscreenOurs = true;
+          tryLockLandscape(gen);
+          updateRotateOverlay();
+          resizeHub();
+        }
+        function requestPlain() {
+          var p = null;
+          try { p = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen(); }
+          catch (e) { p = null; }
+          if (p && typeof p.then === "function") {
+            p.then(onFullscreen, function () { tryLockLandscape(gen); });
+          } else if (p !== null || el.webkitRequestFullscreen) {
+            landscapeFullscreenOurs = true; /* webkit sem promise */
+            setTimeout(function () { tryLockLandscape(gen); updateRotateOverlay(); }, 350);
+          } else {
+            tryLockLandscape(gen);
+          }
+        }
+        var first = null, firstThrew = false;
+        try {
+          first = el.requestFullscreen
+            ? el.requestFullscreen({ navigationUI: "hide" })
+            : el.webkitRequestFullscreen();
+        } catch (e) { firstThrew = true; }
+        if (firstThrew) requestPlain();
+        else if (first && typeof first.then === "function") {
+          first.then(onFullscreen, requestPlain);
+        } else {
+          landscapeFullscreenOurs = true; /* webkit sem promise */
+          setTimeout(function () { tryLockLandscape(gen); updateRotateOverlay(); }, 350);
+        }
+      }
+      function releaseGameLandscape() {
+        landscapeActive = false;
+        landscapeGen++; /* invalida fullscreen/trava ainda a caminho */
+        document.body.classList.remove("in-mini-game");
+        gamePausedPortrait = false;
+        var overlay = $("rotate-overlay");
+        if (overlay) overlay.hidden = true;
+        if (landscapeBridge) {
+          landscapeBridge = false;
+          try { window.PryxAndroid.setLandscape(false); } catch (e) {}
+        }
+        if (landscapeLocked) unlockOrientation();
+        exitOurFullscreen(); /* só sai do fullscreen que o jogo pediu */
+      }
+      /* virar o aparelho / redimensionar a janela retoma ou pausa na hora */
+      window.addEventListener("resize", updateRotateOverlay);
+      window.addEventListener("orientationchange", function () {
+        updateRotateOverlay();
+        setTimeout(updateRotateOverlay, 80);
+        setTimeout(function () { updateRotateOverlay(); resizeHub(); }, 320);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", updateRotateOverlay);
+      }
+      document.addEventListener("fullscreenchange", function () {
+        updateRotateOverlay(); resizeHub();
+      });
+      document.addEventListener("webkitfullscreenchange", function () {
+        updateRotateOverlay(); resizeHub();
+      });
+      try {
+        var portraitMq = window.matchMedia("(orientation: portrait)");
+        if (portraitMq.addEventListener) portraitMq.addEventListener("change", updateRotateOverlay);
+      } catch (e) {}
+      $("rotate-exit").addEventListener("click", function () { startGame("hub"); });
+
       function startGame(mode) {
         if (!hubScene) initHub();
         disposeWorld();
@@ -2944,6 +3234,10 @@
            na sala dele; voltar ao hub entra na sala "hub" (genérico, vale
            para jogos futuros do registro GAME_INFO) */
         mpOnModeChange(mode);
+        /* ALTERAÇÃO (mini jogos na horizontal): qualquer mini jogo entra
+           em paisagem; voltar ao hub destrava e volta ao normal */
+        if (mode !== "hub") applyGameLandscape();
+        else releaseGameLandscape();
         sfx("click");
       }
       function updateHubStatus() {
@@ -3270,6 +3564,11 @@
         var dt = Math.min(0.04, Math.max(0.001, (now - hubLastT) / 1000));
         hubLastT = now;
         try {
+          /* ALTERAÇÃO (mini jogos na horizontal): em pé o jogo pausa —
+             cronômetro, jogador e cenário congelam atrás do aviso;
+             presença/chat/placar online continuam (mpTick abaixo) e a
+             câmera segue assentando para a volta ser suave */
+          if (!gamePausedPortrait) {
           hubTime += dt;
           dynPlatforms.forEach(function (dp) {
             var nx = dp.baseX + Math.sin(hubTime * dp.speed) * dp.range;
@@ -3282,10 +3581,12 @@
             updateGameLogic(dt);
             updateInteract();
           }
+          } /* fim da pausa em pé (jogador/cronômetro) */
           /* ALTERAÇÃO: emote local no hub + multiplayer (envio de movimento e
              interpolação dos outros jogadores) a cada quadro */
           mpApplyLocalEmote();
           mpTick(dt);
+          if (!gamePausedPortrait) {
           /* ambiente vivo */
           portalDiscs.forEach(function (d, i) {
             d.rotation.z += dt * (0.7 + i * 0.15);
@@ -3344,6 +3645,7 @@
               bursts.splice(bi, 1);
             }
           }
+          } /* fim da pausa em pé (ambiente) */
           /* câmera segue o avatar */
           var hd = Math.cos(camPitch) * camDistHub;
           var desired = new THREE.Vector3(
@@ -3432,6 +3734,9 @@
         mpEnsureRemoteGroup();
         if (!hubWorld) startGame("hub");
         else { updateHubStatus(); mpOnModeChange(hubMode); }
+        /* ALTERAÇÃO (mini jogos na horizontal): voltar a um mini jogo em
+           andamento gira a tela de novo */
+        if (hubMode !== "hub") applyGameLandscape();
         mpAutoConnectOnce();
         resizeHub();
         if (!hubRunning) {
@@ -3458,6 +3763,12 @@
       /* controles do hub */
       window.addEventListener("keydown", function (e) {
         if (currentView !== "hub") return;
+        /* ALTERAÇÃO (mini jogos na horizontal): em pé o jogo está pausado
+           atrás do aviso — só Esc (sair do jogo) responde */
+        if (gamePausedPortrait && e.code !== "Escape") {
+          if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) >= 0) e.preventDefault();
+          return;
+        }
         /* ALTERAÇÃO: digitando no chat ou na URL do servidor, as teclas são texto */
         var tag = e.target && e.target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -4724,6 +5035,9 @@
         });
         if (which === "hub") enterHub();
         else {
+          /* ALTERAÇÃO (mini jogos na horizontal): fora do hub a tela
+             destrava; ao voltar ao jogo em andamento, gira de novo */
+          releaseGameLandscape();
           hideNpcDialog(true); /* ALTERAÇÃO (correção): diálogo não fica para trás */
           stopHub();
           /* ALTERAÇÃO: fora do hub, pausa o envio de movimento (avisa "idle" uma vez) */
