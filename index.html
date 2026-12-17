@@ -11,7 +11,7 @@
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada; havendo versão mais nova, mostra o botão
          "Atualizar" abaixo do chat (só atualiza ao clicar). -->
-    <meta name="pryx-version" content="1.1.5" />
+    <meta name="pryx-version" content="1.1.6" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -747,7 +747,8 @@
         <button class="chip" id="chip" title="Ver perfil">
           <img id="chip-img" alt="" />
           <span class="st" id="chip-status"></span>
-          <span class="chip-name" id="chip-name">Void</span>
+          <!-- ALTERAÇÃO (v1.1.6): jogador novo começa como "Player" -->
+          <span class="chip-name" id="chip-name">Player</span>
         </button>
       </div>
     </header>
@@ -759,7 +760,7 @@
           <div class="stage-card">
             <div id="stage" aria-label="Palco 3D do avatar. Arraste para girar."></div>
             <div class="stage-hud">
-              <div class="who"><b id="hud-name">Void</b><span id="hud-user">@void</span></div>
+              <div class="who"><b id="hud-name">Player</b><span id="hud-user">@player</span></div>
               <div class="stage-tools">
                 <!-- ALTERAÇÃO: botões de girar removidos — arraste com o dedo/mouse para girar -->
                 <button class="icon-btn" id="btn-zoom-in" title="Aproximar" aria-label="Aproximar">+</button>
@@ -1017,8 +1018,8 @@
               <div class="profile-head">
                 <img id="profile-img" alt="Foto do avatar" />
                 <div class="names">
-                  <h2 id="profile-name">Void</h2>
-                  <div class="user" id="profile-user">@void</div>
+                  <h2 id="profile-name">Player</h2>
+                  <div class="user" id="profile-user">@player</div>
                   <span class="status-pill" id="profile-status"><i></i><span>Online</span></span>
                 </div>
               </div>
@@ -1069,7 +1070,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.5</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.6</p>
             </div>
 
             <div class="side-card">
@@ -1159,7 +1160,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.5";
+        var PRYX_VERSION = "1.1.6";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         /* ALTERAÇÃO (v1.1.5): padrão da URL direta do APK nas releases;
            usado quando o version.json não traz "apkDownload" */
@@ -1734,8 +1735,16 @@
         height: 1, width: 1
       };
       var state = JSON.parse(JSON.stringify(DEFAULTS));
+      /* ALTERAÇÃO (v1.1.6): jogador novo (sem salvamento) começa com o
+         nome "Player" — no perfil, no Lobby e no multiplayer. Quem já
+         tem nome salvo mantém o seu (loadAutosave sobrescreve este
+         padrão; nada é resetado). Dá para trocar quando quiser em
+         Perfil: o nome novo salva automaticamente e é reenviado ao
+         servidor na hora (mpScheduleJoin), valendo para os outros
+         jogadores online. Sem nome vindo do servidor, os outros
+         jogadores também aparecem como "Player". */
       var profile = {
-        name: "Void", user: "void",
+        name: "Player", user: "player",
         bio: "Avatar pronto! Agora é explorar a praça, entrar nos portais e vencer os mini jogos.",
         status: "online", banner: "violeta"
       };
@@ -2881,7 +2890,7 @@
       var camYaw = 0, camPitch = 0.42, camDistHub = 9.5, camPos = null;
       var hubCamDistCustom = false; /* ALTERAÇÃO: zoom por pinça/rolagem do jogador */
       var keys = {}, joyVec = { x: 0, y: 0 }, jumpQueued = false;
-      var interactTarget = null, npcs = [], portalDiscs = [], clouds = [], bursts = [];
+      var interactTarget = null, npcs = [], portalDiscs = [], portalCountTags = [], clouds = [], bursts = [];
       /* ALTERAÇÃO (correção): estado do diálogo dos NPCs (timers + geração,
          para fechar/reabrir rápido nunca esconder o diálogo novo) */
       var npcDialogOpen = false, npcDialogNpc = null;
@@ -2907,7 +2916,11 @@
          Opcional: "onlineState" devolve {progress:0..1, score, label, ...}
          para o placar mostrar o progresso detalhado; sem ele, o placar
          mostra o jogador como "Jogando" e presença/chat já funcionam.
-         Salas atuais: "hub" (praça), "parkour", "moedas" e "aneis". */
+         Salas atuais: "hub" (praça), "parkour", "moedas" e "aneis".
+         ALTERAÇÃO (v1.1.6): o anel/portal de cada jogo no Lobby mostra
+         quantos jogadores estão jogando aquele jogo em tempo real
+         (room_counts do servidor, pela sala "room" da entrada) — um
+         jogo futuro com portal ganha a plaquinha "N jogando" sozinho. */
       var GAME_INFO = {
         hub: { title: "Praça Central", room: "hub",
                objective: "Explore a praça, fale com o pessoal e entre em um portal para jogar." },
@@ -3075,6 +3088,65 @@
         addObstacle(x, z, 1.1, 1.1, 3.2);
         npcs.push({ x: x, z: z, name: name, phrases: phrases, idx: 0, group: g, phase: Math.random() * 6.28 });
       }
+      /* ALTERAÇÃO (v1.1.6): plaquinha "N jogando" junto ao anel de cada
+         mini jogo no Lobby, com quantos jogadores estão dentro daquele
+         jogo agora, atualizando em tempo real. Os números vêm do
+         servidor (mensagem room_counts, ver multiplayer) pela sala do
+         jogo no registro GAME_INFO, então jogo futuro com portal entra
+         sozinho. Sem conexão/sem dados a plaquinha some (nada de número
+         inventado) e o Lobby segue normal; ao conectar, ela aparece e
+         passa a atualizar ao vivo conforme entram e saem do jogo. */
+      var mpRoomCounts = null; /* {sala: nº de jogadores}; null = sem dados */
+      function drawPortalCountTag(tag, n) {
+        var ctx = tag.canvas.getContext("2d");
+        ctx.clearRect(0, 0, 512, 128);
+        ctx.fillStyle = "rgba(13,15,26,.88)";
+        ctx.beginPath(); ctx.roundRect(6, 10, 500, 108, 54); ctx.fill();
+        ctx.strokeStyle = tag.colorCss; ctx.lineWidth = 6; ctx.stroke();
+        ctx.font = "800 54px Outfit, sans-serif";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        var num = String(n), rest = " jogando";
+        var textW = ctx.measureText(num + rest).width;
+        var iconW = 78, gap = 16;
+        var startX = (512 - (iconW + gap + textW)) / 2;
+        /* bonequinhos: um atrás na cor do portal, um na frente em branco */
+        ctx.fillStyle = tag.colorCss;
+        ctx.beginPath(); ctx.arc(startX + 54, 50, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(startX + 54, 100, 20, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(startX + 26, 46, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(startX + 26, 102, 25, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = tag.colorCss;
+        ctx.fillText(num, startX + iconW + gap, 66);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(rest, startX + iconW + gap + ctx.measureText(num).width, 66);
+        tag.tex.needsUpdate = true;
+      }
+      function updatePortalCountTag(tag) {
+        if (!mpRoomCounts) { tag.sprite.visible = false; tag.lastText = null; return; }
+        var n = mpRoomCounts[tag.room] || 0;
+        tag.sprite.visible = true;
+        var text = n + " jogando";
+        if (tag.lastText !== text) { tag.lastText = text; drawPortalCountTag(tag, n); }
+      }
+      function updatePortalCounts() { portalCountTags.forEach(updatePortalCountTag); }
+      function makePortalCountTag(color, gameId) {
+        var canvas = document.createElement("canvas");
+        canvas.width = 512; canvas.height = 128;
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+        var sprite = new THREE.Sprite(new THREE.SpriteMaterial(
+          { map: tex, transparent: true, depthWrite: false }));
+        sprite.scale.set(3.5, 0.875, 1);
+        /* entre o topo do anel e a placa do jogo, um pouco à frente */
+        sprite.position.set(0, 5.55, 0.35);
+        var tag = { room: (GAME_INFO[gameId] && GAME_INFO[gameId].room) || gameId,
+                    canvas: canvas, tex: tex, sprite: sprite, lastText: null,
+                    colorCss: "#" + color.toString(16).padStart(6, "0") };
+        portalCountTags.push(tag);
+        updatePortalCountTag(tag); /* já nasce com o número atual, se houver */
+        return sprite;
+      }
       function portal(x, z, color, title, sub, gameId) {
         var g = new THREE.Group(); g.position.set(x, 0, z);
         [-2.35, 2.35].forEach(function (px) {
@@ -3093,6 +3165,8 @@
         portalDiscs.push(disc);
         var sign = signMesh(title, sub, "#171b31", 6.4);
         sign.position.set(0, 6.9, 0.1); g.add(sign);
+        /* ALTERAÇÃO (v1.1.6): plaquinha "N jogando" ao vivo no anel */
+        g.add(makePortalCountTag(color, gameId));
         hubGroup.add(g);
         hubWorld.interacts.push({ x: x, z: z + 1.6, r: 3.8, label: "Entrar: " + title, game: gameId });
       }
@@ -3599,7 +3673,7 @@
         hubMode = mode;
         hubGroup = new THREE.Group(); hubScene.add(hubGroup);
         hubWorld = { platforms: [], obstacles: [], interacts: [], finish: null };
-        npcs = []; portalDiscs = []; dynPlatforms = []; coinItems = [];
+        npcs = []; portalDiscs = []; portalCountTags = []; dynPlatforms = []; coinItems = [];
         ringItems = []; checkpoints = []; beacon = null; lavaTex = null; fountainTop = null;
         hubScene.background = new THREE.Color(0x87c9f5);
         hubScene.fog = new THREE.Fog(0x87c9f5, 55, 130);
@@ -4289,7 +4363,10 @@
          Servidor -> cliente: welcome / welcome_room {room, players} /
          player_joined / player_left / player_moved / player_updated /
          chat / emote / game_event {id, name, event, data} /
-         coin_denied {coinId} / error. Movimento, chat, emotes e eventos
+         coin_denied {coinId} / error /
+         room_counts {counts:{hub,parkour,moedas,aneis,...}} (v1.1.6:
+         enviado ao conectar e sempre que alguém entra, troca de sala ou
+         sai; alimenta a plaquinha "N jogando" no anel de cada jogo). Movimento, chat, emotes e eventos
          de jogo só circulam dentro da mesma sala. Na Caça às Moedas o
          servidor arbitra cada moeda pelo coinId: só o primeiro leva, a
          moeda some para todos e quem perdeu recebe coin_denied.
@@ -4324,6 +4401,25 @@
         badge.hidden = !mpWelcomed;
         badge.textContent = "● " + n + " online";
         mpRenderScoreboard();
+      }
+      /* ALTERAÇÃO (v1.1.6): contagem de jogadores por sala vinda do
+         servidor (room_counts) — quem está dentro de cada mini jogo,
+         não do Lobby inteiro. Vale para qualquer sala, inclusive as de
+         jogos futuros: a plaquinha do anel lê pelo id da sala. */
+      function mpApplyRoomCounts(counts) {
+        if (!counts || typeof counts !== "object") return;
+        var clean = {};
+        Object.keys(counts).forEach(function (room) {
+          clean[String(room).slice(0, 40)] =
+            Math.floor(clampNumber(counts[room], 0, 9999, 0));
+        });
+        mpRoomCounts = clean;
+        updatePortalCounts();
+      }
+      /* sem conexão as plaquinhas somem, em vez de mostrar número velho */
+      function mpClearRoomCounts() {
+        mpRoomCounts = null;
+        updatePortalCounts();
       }
 
       /* ---------- mini jogos online: salas, placar e eventos (genérico) ----------
@@ -4575,6 +4671,7 @@
            anterior ao lado dos novos */
         mpRoom = null; mpRoomPending = null;
         mpClearRemotes();
+        mpClearRoomCounts(); /* ALTERAÇÃO (v1.1.6): sem número velho ao reconectar */
         mpSetStatus("Conectando... se o servidor estava dormindo, pode levar cerca de 1 minuto para acordar.", "connecting");
         var ws;
         try { ws = new WebSocket(url); }
@@ -4602,6 +4699,7 @@
         mpSocket = null; mpWelcomed = false; mpMyId = null;
         mpRoom = null; mpRoomPending = null;
         mpClearRemotes();
+        mpClearRoomCounts(); /* ALTERAÇÃO (v1.1.6): caiu, plaquinhas somem */
         mpRenderPlayers();
         if (!mpWantConnected) {
           mpSetStatus("Você está jogando solo.", "solo");
@@ -4631,6 +4729,7 @@
         mpWelcomed = false; mpMyId = null;
         mpRoom = null; mpRoomPending = null;
         mpClearRemotes();
+        mpClearRoomCounts(); /* ALTERAÇÃO (v1.1.6): solo, plaquinhas somem */
         mpSetStatus("Você está jogando solo.", "solo");
         if (was) mpAddChat(null, "Você saiu do servidor. Você continua solo.", true);
       }
@@ -5013,7 +5112,7 @@
         var anim = ["idle", "walk", "run", "jump"].indexOf(p.anim) >= 0 ? p.anim : "idle";
         return {
           id: String(p.id).slice(0, 64),
-          name: (typeof p.name === "string" && p.name.trim() ? p.name.trim() : "Jogador").slice(0, 24),
+          name: (typeof p.name === "string" && p.name.trim() ? p.name.trim() : "Player").slice(0, 24),
           avatar: sanitizeAvatar(p.avatar),
           x: clampNumber(p.x, -60, 60, 0), y: clampNumber(p.y, -5, 30, 0),
           z: clampNumber(p.z, -60, 60, 0), ry: clampNumber(p.ry, -100, 100, 0),
@@ -5135,6 +5234,7 @@
         if (data.type === "welcome") {
           mpMyId = data.id != null ? String(data.id) : null;
           mpWelcomed = true;
+          if (data.counts) mpApplyRoomCounts(data.counts); /* v1.1.6, se vier junto */
           /* ALTERAÇÃO (mini jogos online): o join inicial cai na sala do
              hub; se eu já estiver num mini jogo (conectou no meio ou
              reconectou), entro direto na sala do jogo atual */
@@ -5161,6 +5261,7 @@
           var room = typeof data.room === "string" ? data.room : mpDesiredRoom();
           if (room !== mpDesiredRoom()) return; /* troca rápida de sala: vale a última */
           mpRoom = room; mpRoomPending = null;
+          if (data.counts) mpApplyRoomCounts(data.counts); /* v1.1.6, se vier junto */
           /* limpa a sala antiga e repovoa sem minha entrada nem repetidos */
           mpPopulateRemotes(data.players);
           /* moedas já levadas nesta sala, se o servidor informar */
@@ -5212,7 +5313,7 @@
           var text = typeof data.text === "string" ? data.text.slice(0, 200) : "";
           if (!text) return;
           var name = (typeof data.name === "string" && data.name.trim()
-            ? data.name.trim() : "Jogador").slice(0, 24);
+            ? data.name.trim() : "Player").slice(0, 24);
           var fromMe = mpMyId != null && String(data.id) === mpMyId;
           /* se o servidor devolver a minha própria mensagem, não duplica */
           if (fromMe && text === mpLastChatSent.text &&
@@ -5240,7 +5341,7 @@
           if (mpMyId != null && String(data.id) === mpMyId) return;
           var who2 = mpFindRemote(String(data.id));
           var evName = (typeof data.name === "string" && data.name.trim()
-            ? data.name.trim() : who2 ? who2.name : "Jogador").slice(0, 24);
+            ? data.name.trim() : who2 ? who2.name : "Player").slice(0, 24);
           var evData = (data.data && typeof data.data === "object") ? data.data : {};
           if (data.event === "start") {
             if (who2) { mpResetRemoteGame(who2); mpApplyRemoteGame(who2, evData); }
@@ -5281,6 +5382,11 @@
         } else if (data.type === "coin_denied") {
           /* ALTERAÇÃO (moedas online): outra pessoa pegou esta moeda primeiro */
           mpHandleCoinDenied(data.coinId);
+        } else if (data.type === "room_counts") {
+          /* ALTERAÇÃO (v1.1.6): quantos jogadores em cada sala agora —
+             atualiza a plaquinha "N jogando" no anel de cada mini jogo
+             em tempo real, conforme entram e saem daquele jogo */
+          mpApplyRoomCounts(data.counts);
         } else if (data.type === "error") {
           var message = typeof data.message === "string"
             ? data.message.slice(0, 200) : "O servidor avisou um erro.";

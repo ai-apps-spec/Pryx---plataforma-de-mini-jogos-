@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.1.6';
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -151,6 +151,23 @@ function playersInRoom(room, exceptId = null) {
   return [...players.values()]
     .filter((player) => player.room === room && player.id !== exceptId)
     .map(publicPlayer);
+}
+
+// Contagem de jogadores por sala, para os anéis do Lobby mostrarem em
+// tempo real quantos estão jogando cada mini jogo.
+function roomCounts() {
+  const counts = { hub: 0, parkour: 0, moedas: 0, aneis: 0 };
+  for (const player of players.values()) {
+    counts[player.room] = (counts[player.room] || 0) + 1;
+  }
+  return counts;
+}
+
+function broadcastRoomCounts() {
+  const data = JSON.stringify({ type: 'room_counts', counts: roomCounts() });
+  for (const player of players.values()) {
+    if (player.ws.readyState === WebSocket.OPEN) player.ws.send(data);
+  }
 }
 
 // Estado compartilhado por sala de mini jogo (em memória). Hoje guarda as
@@ -412,6 +429,7 @@ wss.on('connection', (ws) => {
 
           send(ws, { type: 'welcome', id, room: player.room, players: playersInRoom(player.room, id) });
           broadcastRoom(player.room, { type: 'player_joined', player: publicPlayer(player) }, id);
+          broadcastRoomCounts();
           console.log(`[join] ${name} entrou (id=${id}) — total: ${players.size}`);
         } else {
           // Reenvio de join = atualização de nome/avatar.
@@ -511,6 +529,7 @@ wss.on('connection', (ws) => {
         dropRoomStateIfEmpty(previousRoom);
         send(ws, { type: 'welcome_room', room, players: playersInRoom(room, id), takenCoins: [...roomState(room).coinClaims.keys()] });
         broadcastRoom(room, { type: 'player_joined', player: publicPlayer(player) }, id);
+        broadcastRoomCounts();
         console.log(`[room] ${player.name} foi de ${previousRoom} para ${room} (id=${id})`);
         break;
       }
@@ -572,6 +591,7 @@ wss.on('connection', (ws) => {
       players.delete(id);
       broadcastRoom(player.room, { type: 'player_left', id });
       dropRoomStateIfEmpty(player.room);
+      broadcastRoomCounts();
       console.log(`[leave] ${player.name} saiu (id=${id}) — total: ${players.size}`);
     }
     connection.joined = false;
