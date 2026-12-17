@@ -10,7 +10,7 @@
     <!-- ALTERAÇÃO (atualizador automático): versão embutida desta página.
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada e aplica a versão mais nova sozinho. -->
-    <meta name="pryx-version" content="1.1.1" />
+    <meta name="pryx-version" content="1.1.2" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -234,8 +234,31 @@
       }
       .hub-plate{
         background:rgba(13,15,26,.68);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(9px);
-        border-radius:16px;padding:10px 16px;max-width:min(480px,72vw);
+        border-radius:16px;padding:10px 10px 10px 16px;max-width:min(480px,72vw);
+        /* ALTERAÇÃO (setinha das informações): corpo do bloco + botão de ocultar/mostrar */
+        display:flex;align-items:flex-start;gap:4px;
       }
+      /* ALTERAÇÃO (setinha das informações): tocando na setinha o bloco do
+         canto superior esquerdo (título, objetivo, cronômetro/status e
+         placar) recolhe e sobra só a setinha; tocando de novo, volta.
+         Vale para o hub e para qualquer mini jogo, atual ou futuro, pois
+         todos usam esta mesma placa. Som, chat, Reiniciar e Sair ficam
+         fora do bloco e nunca somem. */
+      .hub-info-body{min-width:0}
+      .hub-info-toggle{
+        pointer-events:auto;flex:none;width:44px;height:44px;margin:-5px -3px -5px 2px;
+        border-radius:12px;display:grid;place-items:center;color:#c6cbf0;
+        background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+        touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:.15s;
+      }
+      .hub-info-toggle:hover{background:rgba(124,92,255,.5);color:#fff}
+      .hub-info-toggle:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+      .hub-info-toggle svg{display:block;transition:transform .25s ease}
+      .hub-hud .hub-plate.info-hidden{padding:6px;border-radius:14px}
+      .hub-plate.info-hidden .hub-info-body{display:none}
+      .hub-plate.info-hidden .hub-info-toggle{margin:0}
+      /* setinha vira para o outro lado quando o bloco está oculto */
+      .hub-plate.info-hidden .hub-info-toggle svg{transform:rotate(180deg)}
       .hub-plate b{display:block;font-size:1.08rem;font-weight:900;line-height:1.15}
       .hub-plate span{display:block;color:#c6cbf0;font-size:.86rem;font-weight:600;margin-top:2px;line-height:1.35}
       .hub-plate .hub-status{color:var(--coin);font-weight:900;font-variant-numeric:tabular-nums}
@@ -655,6 +678,7 @@
         .achievement-toast.show{transition:opacity .2s ease,visibility 0s}
         .update-spinner{animation:none}
         .rotate-phone svg{animation:none;transform:rotate(90deg)}
+        .hub-info-toggle svg{transition:none}
       }
     </style>
   </head>
@@ -733,15 +757,27 @@
         <div class="hub-card" id="hub-card">
           <div id="hub-stage" aria-label="Hub 3D. Ande com WASD ou pelo joystick e entre nos portais dos jogos."></div>
           <div class="hub-hud">
-            <div class="hub-plate">
-              <b id="hub-title">Praça Central</b>
-              <span id="hub-objective">Explore a praça e entre em um portal para jogar.</span>
-              <span class="hub-status" id="hub-status"></span>
-              <!-- ALTERAÇÃO (mini jogos online): placar ao vivo de quem está na mesma sala -->
-              <div class="mp-scoreboard" id="mp-scoreboard" hidden aria-live="polite">
-                <div class="mp-score-head"><span id="mp-score-title">Online</span><span id="mp-score-count"></span></div>
-                <ol id="mp-score-list"></ol>
+            <div class="hub-plate" id="hub-plate">
+              <div class="hub-info-body" id="hub-info-body">
+                <b id="hub-title">Praça Central</b>
+                <span id="hub-objective">Explore a praça e entre em um portal para jogar.</span>
+                <span class="hub-status" id="hub-status"></span>
+                <!-- ALTERAÇÃO (mini jogos online): placar ao vivo de quem está na mesma sala -->
+                <div class="mp-scoreboard" id="mp-scoreboard" hidden aria-live="polite">
+                  <div class="mp-score-head"><span id="mp-score-title">Online</span><span id="mp-score-count"></span></div>
+                  <ol id="mp-score-list"></ol>
+                </div>
               </div>
+              <!-- ALTERAÇÃO (setinha das informações): oculta/mostra o bloco
+                   acima durante a jogatina; a preferência fica salva -->
+              <button type="button" class="hub-info-toggle" id="hub-info-toggle"
+                      aria-expanded="true" aria-controls="hub-info-body"
+                      aria-label="Ocultar informações do jogo" title="Ocultar informações do jogo">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M14.5 4.5 8 12l6.5 7.5" stroke="currentColor" stroke-width="2.6"
+                        stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
             </div>
             <div class="hub-tools">
               <!-- ALTERAÇÃO: contador de jogadores online sobre o hub -->
@@ -978,7 +1014,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.1</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.2</p>
             </div>
 
             <div class="side-card">
@@ -1041,7 +1077,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.1";
+        var PRYX_VERSION = "1.1.2";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -1512,6 +1548,9 @@
       var autosavePending = false;
       /* ALTERAÇÃO: URL do servidor multiplayer salva junto do salvamento automático */
       var mpServerUrl = "";
+      /* ALTERAÇÃO (setinha das informações): preferência de ocultar o bloco
+         do canto superior esquerdo, lembrada entre partidas neste aparelho */
+      var hubInfoHidden = false;
 
       function validColor(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v); }
       function validChoice(v, items, fallback) {
@@ -1577,7 +1616,7 @@
         try {
           var data = {
             app: "plataforma-de-jogos", version: 1, savedAt: new Date().toISOString(),
-            avatar: state, profile: profile, game: game, serverUrl: mpServerUrl,
+            avatar: state, profile: profile, game: game, serverUrl: mpServerUrl, hubInfoHidden: hubInfoHidden,
             achievements: ACHIEVEMENTS.filter(function (a) { return a.done; }).map(function (a) { return a.id; })
           };
           localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data));
@@ -1615,6 +1654,7 @@
           if (data.avatar) state = sanitizeAvatar(data.avatar);
           if (data.profile) profile = sanitizeProfile(data.profile, profile);
           if (typeof data.serverUrl === "string") mpServerUrl = data.serverUrl.slice(0, 500);
+          if (typeof data.hubInfoHidden === "boolean") hubInfoHidden = data.hubInfoHidden;
           sanitizeGame(data.game, game);
           if (Array.isArray(data.achievements)) {
             var doneIds = data.achievements.map(function (a) { return typeof a === "string" ? a : a && a.id; });
@@ -1624,6 +1664,26 @@
         } catch (e) { /* sem salvamento legível: mantém o visual inicial */ }
       }
       loadAutosave();
+      /* ALTERAÇÃO (setinha das informações): aplica o estado salvo e liga o
+         toque na setinha — recolhe o bloco deixando só a setinha no canto,
+         e a setinha gira para indicar que dá para mostrar de novo */
+      function applyHubInfoVisibility() {
+        $("hub-plate").classList.toggle("info-hidden", hubInfoHidden);
+        var btn = $("hub-info-toggle");
+        btn.setAttribute("aria-expanded", String(!hubInfoHidden));
+        var label = hubInfoHidden ? "Mostrar informações do jogo" : "Ocultar informações do jogo";
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
+      }
+      applyHubInfoVisibility();
+      $("hub-info-toggle").addEventListener("click", function (e) {
+        hubInfoHidden = !hubInfoHidden;
+        applyHubInfoVisibility();
+        scheduleAutosave();
+        /* toque no celular/mouse não deixa o botão focado, para o Espaço
+           (pular) não alternar as informações sem querer durante o jogo */
+        if (e.detail > 0) this.blur();
+      });
       window.addEventListener("pagehide", flushAutosave);
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") flushAutosave();
@@ -2377,7 +2437,7 @@
       $("btn-export").addEventListener("click", function () {
         /* ALTERAÇÃO: o arquivo exportado também leva XP, moedas e conquistas */
         var data = {
-          app: "plataforma-de-jogos", version: 2, avatar: state, profile: profile, game: game, serverUrl: mpServerUrl,
+          app: "plataforma-de-jogos", version: 2, avatar: state, profile: profile, game: game, serverUrl: mpServerUrl, hubInfoHidden: hubInfoHidden,
           achievements: ACHIEVEMENTS.filter(function (a) { return a.done; }).map(function (a) { return a.id; })
         };
         var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -2410,6 +2470,10 @@
             /* ALTERAÇÃO: sem o campo do painel Online, o endereço importado
                continua valendo para a conexão automática */
             mpServerUrl = data.serverUrl.slice(0, 500);
+          }
+          if (typeof data.hubInfoHidden === "boolean") {
+            hubInfoHidden = data.hubInfoHidden;
+            applyHubInfoVisibility();
           }
           updateHUD(); renderAchievements();
           saveAutosaveNow();
