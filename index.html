@@ -11,7 +11,7 @@
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada; havendo versão mais nova, mostra o botão
          "Atualizar" abaixo do chat (só atualiza ao clicar). -->
-    <meta name="pryx-version" content="1.1.6" />
+    <meta name="pryx-version" content="1.1.7" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -1070,7 +1070,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.6</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.7</p>
             </div>
 
             <div class="side-card">
@@ -1160,7 +1160,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.6";
+        var PRYX_VERSION = "1.1.7";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         /* ALTERAÇÃO (v1.1.5): padrão da URL direta do APK nas releases;
            usado quando o version.json não traz "apkDownload" */
