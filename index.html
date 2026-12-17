@@ -11,7 +11,7 @@
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada; havendo versão mais nova, mostra o botão
          "Atualizar" abaixo do chat (só atualiza ao clicar). -->
-    <meta name="pryx-version" content="1.1.3" />
+    <meta name="pryx-version" content="1.1.4" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -350,6 +350,34 @@
       }
       .hub-interact[hidden]{display:none}
       @keyframes hubPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+      /* ALTERAÇÃO (faixa de entrada): ao entrar em qualquer mini jogo, uma
+         faixa horizontal centralizada anuncia o jogo e o objetivo por 5
+         segundos, com fade suave no fim. Não bloqueia os controles
+         (pointer-events:none) nem pausa o jogo. */
+      .game-entry-banner{
+        position:absolute;left:0;right:0;top:50%;z-index:7;pointer-events:none;
+        transform:translateY(-50%) scale(.98);opacity:0;visibility:hidden;
+        padding:clamp(14px,3.5vh,22px) 24px;text-align:center;
+        background:linear-gradient(90deg,rgba(17,20,40,0),rgba(17,20,40,.93) 16%,rgba(17,20,40,.93) 84%,rgba(17,20,40,0));
+        transition:opacity .55s ease,transform .55s ease,visibility 0s linear .55s;
+      }
+      .game-entry-banner[hidden]{display:none}
+      .game-entry-banner.show{
+        opacity:1;visibility:visible;transform:translateY(-50%) scale(1);
+        transition:opacity .3s ease,transform .3s ease,visibility 0s;
+      }
+      .game-entry-banner b{
+        display:block;color:#fff;font-weight:900;line-height:1.15;
+        font-size:clamp(1.3rem,4.5vw,1.9rem);text-shadow:0 2px 14px rgba(0,0,0,.55);
+      }
+      .game-entry-banner span{
+        display:block;margin-top:5px;color:#fde68a;font-weight:800;line-height:1.35;
+        font-size:clamp(.95rem,2.8vw,1.12rem);text-shadow:0 1px 10px rgba(0,0,0,.55);
+      }
+      @media (prefers-reduced-motion:reduce){
+        .game-entry-banner{transform:translateY(-50%);transition:opacity .2s ease,visibility 0s linear .2s}
+        .game-entry-banner.show{transform:translateY(-50%);transition:opacity .2s ease,visibility 0s}
+      }
       /* ALTERAÇÃO (correção do diálogo dos NPCs): caixa própria dentro do hub,
          acima do botão "Falar com…" e dos controles. Ao fechar ela some por
          completo (display:none + texto limpo), sem resíduo sobre os botões
@@ -399,8 +427,8 @@
       .win-card p{margin:0 0 6px;color:var(--muted);line-height:1.5;font-weight:600}
       .win-card .win-reward{color:var(--coin);font-weight:900;font-size:1.05rem;margin-bottom:18px}
       .win-card .quickrow{margin:0}
-      .hub-under{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
-      .hub-under .btn{flex:1;min-width:180px;padding:14px 16px;font-size:.98rem}
+      /* ALTERAÇÃO: botões dos mini jogos abaixo da praça removidos — a
+         entrada nos jogos é só pelos anéis/portais do Lobby ou pela aba Jogos */
 
       /* ALTERAÇÃO: multiplayer — contador online sobre o hub e chat sobreposto
          (o painel Online abaixo de "Corrida dos Anéis" foi removido) */
@@ -848,6 +876,12 @@
           </div>
           <!-- ALTERAÇÃO: mensagens recentes do chat sobre o hub, sem cobrir os controles -->
           <div class="mp-feed" id="mp-feed" aria-live="polite"></div>
+          <!-- ALTERAÇÃO (faixa de entrada): aparece ao entrar em qualquer
+               mini jogo e some sozinha em 5 segundos -->
+          <div class="game-entry-banner" id="game-entry-banner" hidden role="status" aria-live="polite">
+            <b id="game-entry-title"></b>
+            <span id="game-entry-goal"></span>
+          </div>
           <button class="hub-interact" id="hub-interact" hidden>Entrar</button>
           <!-- ALTERAÇÃO (correção): diálogo dos NPCs — fecha no ×, tocando fora,
                ao se afastar ou sozinho; ao fechar some por completo -->
@@ -899,16 +933,13 @@
             </div>
           </div>
         </div>
-        <div class="hub-under">
-          <button class="btn" data-play="obby">Parkour Neon</button>
-          <button class="btn" data-play="moedas">Caça às Moedas</button>
-          <button class="btn" data-play="aneis">Corrida dos Anéis</button>
-        </div>
-
-        <!-- ALTERAÇÃO: todo o conteúdo abaixo de "Corrida dos Anéis" foi removido
-             (painel Online com campo de servidor, botão Conectar e lista de jogadores).
-             A conexão automática no servidor oficial da Pryx ao entrar no Hub continua
-             funcionando, e o chat segue sobreposto ao jogo, no ícone SVG abaixo de "Som". -->
+        <!-- ALTERAÇÃO: os botões dos mini jogos abaixo da praça foram removidos;
+             a entrada nos jogos é só pelos anéis/portais do Lobby (andando até
+             eles) ou pela aba Jogos. Todo o conteúdo abaixo de "Corrida dos
+             Anéis" também já tinha sido removido (painel Online com campo de
+             servidor, botão Conectar e lista de jogadores). A conexão automática
+             no servidor oficial da Pryx ao entrar no Lobby continua funcionando,
+             e o chat segue sobreposto ao jogo, no ícone SVG abaixo de "Som". -->
       </section>
 
       <!-- ============ CATÁLOGO DE JOGOS ============ -->
@@ -1038,7 +1069,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.3</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.4</p>
             </div>
 
             <div class="side-card">
@@ -1108,7 +1139,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.3";
+        var PRYX_VERSION = "1.1.4";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -2686,7 +2717,10 @@
          2) monte o cenário dele em startGame (builder do mundo);
          3) ponha um botão data-play="<id>" no catálogo/portais.
          Nada mais: online e tela na horizontal (paisagem, com pausa em
-         pé) são automáticos para qualquer jogo deste registro.
+         pé) são automáticos para qualquer jogo deste registro. A faixa de
+         entrada ("Você entrou em…" + objetivo, 5 segundos) também: usa o
+         "title" e o "goal" (objetivo curto, sem ponto final) da entrada;
+         sem "goal", ela usa o "objective".
          Opcional: "onlineState" devolve {progress:0..1, score, label, ...}
          para o placar mostrar o progresso detalhado; sem ele, o placar
          mostra o jogador como "Jogando" e presença/chat já funcionam.
@@ -2696,6 +2730,7 @@
                objective: "Explore a praça, fale com o pessoal e entre em um portal para jogar." },
         obby: { title: "Parkour Neon", room: "parkour",
                 objective: "Pule pelas plataformas sobre a lava e chegue à plataforma dourada!",
+                goal: "pular pelas plataformas sobre a lava e chegar à plataforma dourada sem cair",
                 onlineState: function () {
                   var done = checkpoints.filter(function (cp) { return cp.done; }).length;
                   var byPos = player.pos ? (6.5 - player.pos.z) / 60.5 : 0;
@@ -2706,6 +2741,7 @@
                 } },
         moedas: { title: "Caça às Moedas", room: "moedas",
                   objective: "Pegue as 15 moedas escondidas pelo jardim antes de o tempo acabar! Online, quem pega primeiro leva.",
+                  goal: "pegar as 15 moedas antes do tempo acabar",
                   onlineState: function () {
                     return { progress: run.coinsGot / 15, score: run.coinsGot,
                              coins: run.coinsGot, time: Math.max(0, 75 - run.timeLeft),
@@ -2713,6 +2749,7 @@
                   } },
         aneis: { title: "Corrida dos Anéis", room: "aneis",
                  objective: "Siga o feixe de luz e atravesse os 8 anéis na ordem!",
+                 goal: "passar pelos 8 anéis na ordem",
                  onlineState: function () {
                    return { progress: run.ringIdx / 8, score: run.ringIdx,
                             rings: run.ringIdx, time: run.time,
@@ -3333,6 +3370,46 @@
       } catch (e) {}
       $("rotate-exit").addEventListener("click", function () { startGame("hub"); });
 
+      /* ALTERAÇÃO (faixa de entrada): ao entrar em qualquer mini jogo
+         (pelos anéis/portais do Lobby ou pela aba Jogos) aparece uma faixa
+         centralizada — "Você entrou em [jogo]." e, abaixo, "Objetivo:
+         [objetivo], boa sorte!" — que some sozinha em 5 segundos, com fade
+         suave no fim, sem bloquear os controles nem pausar o jogo. Nome e
+         objetivo vêm do registro GAME_INFO, então qualquer mini jogo futuro
+         ganha a faixa automaticamente. Entrar em outro jogo (ou reiniciar)
+         reinicia a faixa limpa, com texto novo e novo prazo de 5 segundos. */
+      var entryBannerTimers = [];
+      function clearEntryBannerTimers() {
+        entryBannerTimers.forEach(function (t) { clearTimeout(t); });
+        entryBannerTimers = [];
+      }
+      function hideGameEntryBanner() {
+        clearEntryBannerTimers();
+        var banner = $("game-entry-banner");
+        if (!banner) return;
+        banner.classList.remove("show");
+        banner.hidden = true;
+        $("game-entry-title").textContent = "";
+        $("game-entry-goal").textContent = "";
+      }
+      function showGameEntryBanner(mode) {
+        var info = GAME_INFO[mode] || {};
+        var banner = $("game-entry-banner");
+        if (!banner || !info.title) return;
+        clearEntryBannerTimers(); /* trocar de jogo reinicia a faixa */
+        var goal = info.goal || String(info.objective || "").replace(/[!\.\s]+$/, "");
+        if (goal) goal = goal.charAt(0).toLowerCase() + goal.slice(1);
+        $("game-entry-title").textContent = "Você entrou em " + info.title + ".";
+        $("game-entry-goal").textContent = goal ? "Objetivo: " + goal + ", boa sorte!" : "Boa sorte!";
+        banner.hidden = false;
+        void banner.offsetWidth; /* estado inicial p/ a transição de entrada rodar */
+        banner.classList.add("show");
+        entryBannerTimers.push(setTimeout(function () {
+          banner.classList.remove("show"); /* fade suave no fim */
+        }, 4450));
+        entryBannerTimers.push(setTimeout(hideGameEntryBanner, 5000));
+      }
+
       function startGame(mode) {
         if (!hubScene) initHub();
         disposeWorld();
@@ -3372,6 +3449,10 @@
            em paisagem; voltar ao hub destrava e volta ao normal */
         if (mode !== "hub") applyGameLandscape();
         else releaseGameLandscape();
+        /* ALTERAÇÃO (faixa de entrada): anuncia o jogo e o objetivo por 5
+           segundos; voltar ao Lobby esconde a faixa na hora */
+        if (mode !== "hub") showGameEntryBanner(mode);
+        else hideGameEntryBanner();
         sfx("click");
       }
       function updateHubStatus() {
