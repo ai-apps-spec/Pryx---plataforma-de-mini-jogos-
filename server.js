@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -314,6 +314,8 @@ const server = http.createServer((req, res) => {
       name: 'Pryx',
       url: 'https://pryx.onrender.com/',
       apk: 'https://github.com/ai-apps-spec/Pryx---plataforma-de-mini-jogos-/releases/latest',
+      apkDownload: 'https://github.com/ai-apps-spec/Pryx---plataforma-de-mini-jogos-/releases/download/v'
+        + APP_VERSION + '/Pryx-v' + APP_VERSION + '.apk',
     });
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
