@@ -7,10 +7,11 @@
     <meta name="color-scheme" content="dark" />
     <!-- ALTERAÇÃO (APK): cor da barra do sistema e modo app ao embutir em WebView -->
     <meta name="theme-color" content="#0d0f1a" />
-    <!-- ALTERAÇÃO (atualizador automático): versão embutida desta página.
+    <!-- ALTERAÇÃO (botão Atualizar): versão embutida desta página.
          O atualizador compara com https://pryx.onrender.com/version.json
-         a cada entrada e aplica a versão mais nova sozinho. -->
-    <meta name="pryx-version" content="1.1.2" />
+         a cada entrada; havendo versão mais nova, mostra o botão
+         "Atualizar" abaixo do chat (só atualiza ao clicar). -->
+    <meta name="pryx-version" content="1.1.3" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -25,7 +26,8 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <!-- ALTERAÇÃO: nome da plataforma alterado para Pryx -->
-    <title>Pryx — Avatar, Hub e Mini Jogos</title>
+    <!-- ALTERAÇÃO: "Hub" virou "Lobby" em todo o texto visível -->
+    <title>Pryx — Avatar, Lobby e Mini Jogos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -287,6 +289,20 @@
         border:2px solid rgba(13,15,26,.85);font-variant-numeric:tabular-nums;
       }
       .hub-chat-badge[hidden]{display:none}
+      /* ALTERAÇÃO (botão Atualizar): aparece logo abaixo do ícone de chat
+         (Lobby e mini jogos) só quando há versão nova; some ao concluir.
+         Bem visível (dourado, como o botão de entrar no portal). */
+      .hub-update-btn{
+        padding:10px 18px;border-radius:999px;font-weight:900;font-size:.92rem;
+        color:#14172e;background:linear-gradient(135deg,#fde68a,var(--coin));
+        border:2px solid rgba(255,255,255,.65);box-shadow:0 12px 28px rgba(251,191,36,.45);
+        white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+        animation:hubUpdatePulse 1.6s ease-in-out infinite;transition:.15s;
+      }
+      .hub-update-btn:hover{filter:brightness(1.06)}
+      .hub-update-btn[hidden]{display:none}
+      .hub-update-btn:disabled{opacity:.75;cursor:default;animation:none}
+      @keyframes hubUpdatePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
       .mp-chat-panel{
         position:absolute;top:calc(100% + 10px);right:0;z-index:9;
         width:min(340px,calc(100vw - 28px));max-height:min(430px,60dvh);
@@ -482,8 +498,8 @@
         transform:translate(-50%,0);opacity:1;visibility:visible;
         transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s ease,visibility 0s;
       }
-      /* ALTERAÇÃO (atualizador automático): aviso curto no topo enquanto
-         a Pryx se atualiza ao entrar; some sozinho ao concluir */
+      /* ALTERAÇÃO (botão Atualizar): aviso curto no topo enquanto a Pryx
+         se atualiza após o clique em "Atualizar"; some ao concluir */
       .update-banner{
         position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);
         z-index:80;display:flex;align-items:center;gap:11px;max-width:92vw;text-align:center;
@@ -562,6 +578,7 @@
         .hub-card.in-game .mp-feed{bottom:calc(140px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
         /* ALTERAÇÃO: chat sobreposto no celular — cabe na tela com o teclado aberto */
         .hub-chat-btn{width:46px;height:46px}
+        .hub-update-btn{padding:9px 15px;font-size:.86rem}
         .mp-chat-panel{width:min(320px,calc(100vw - 24px));max-height:min(380px,54dvh);padding:12px}
         .mp-feed-msg{font-size:.82rem;padding:6px 10px}
         .mp-badge{padding:8px 11px;font-size:.8rem}
@@ -638,6 +655,7 @@
         body.in-mini-game .hub-btn{padding:7px 12px;font-size:.8rem}
         body.in-mini-game .mp-badge{padding:7px 11px;font-size:.78rem}
         body.in-mini-game .hub-chat-btn{width:42px;height:42px}
+        body.in-mini-game .hub-update-btn{padding:7px 14px;font-size:.82rem}
         body.in-mini-game .hub-tools{gap:6px}
         body.in-mini-game .joystick{
           width:100px;height:100px;
@@ -679,16 +697,17 @@
         .update-spinner{animation:none}
         .rotate-phone svg{animation:none;transform:rotate(90deg)}
         .hub-info-toggle svg{transition:none}
+        .hub-update-btn{animation:none}
       }
     </style>
   </head>
   <body>
     <header class="topbar">
       <!-- ALTERAÇÃO: nome da plataforma alterado para Pryx -->
-      <div class="brand"><span class="cube" aria-hidden="true"></span><span>Pryx<small>AVATAR · HUB · ONLINE</small></span></div>
+      <div class="brand"><span class="cube" aria-hidden="true"></span><span>Pryx<small>AVATAR · LOBBY · ONLINE</small></span></div>
       <nav class="viewtabs" role="tablist" aria-label="Seções">
         <button role="tab" id="tab-avatar" aria-selected="true">Avatar</button>
-        <button role="tab" id="tab-hub" aria-selected="false">Hub</button>
+        <button role="tab" id="tab-hub" aria-selected="false">Lobby</button>
         <button role="tab" id="tab-jogos" aria-selected="false">Jogos</button>
         <button role="tab" id="tab-perfil" aria-selected="false">Perfil</button>
       </nav>
@@ -755,7 +774,7 @@
       <!-- ============ HUB + MINI JOGOS ============ -->
       <section class="view" id="view-hub">
         <div class="hub-card" id="hub-card">
-          <div id="hub-stage" aria-label="Hub 3D. Ande com WASD ou pelo joystick e entre nos portais dos jogos."></div>
+          <div id="hub-stage" aria-label="Lobby 3D. Ande com WASD ou pelo joystick e entre nos portais dos jogos."></div>
           <div class="hub-hud">
             <div class="hub-plate" id="hub-plate">
               <div class="hub-info-body" id="hub-info-body">
@@ -818,6 +837,11 @@
                   </div>
                 </section>
               </div>
+              <!-- ALTERAÇÃO (botão Atualizar): logo abaixo do chat; aparece
+                   só quando há versão nova e some quando a atualização
+                   termina (a página já entra na versão nova sem ele) -->
+              <button type="button" class="hub-update-btn" id="hub-update" hidden
+                      aria-live="polite" title="Atualizar a Pryx">Atualizar</button>
               <button class="hub-btn" id="hub-restart" hidden>Reiniciar</button>
               <button class="hub-btn" id="hub-exit" hidden>Sair do jogo</button>
             </div>
@@ -848,7 +872,7 @@
               <p class="win-reward" id="win-reward"></p>
               <div class="quickrow">
                 <button class="btn primary grow" id="win-again">Jogar de novo</button>
-                <button class="btn grow" id="win-hub">Voltar ao hub</button>
+                <button class="btn grow" id="win-hub">Voltar ao Lobby</button>
               </div>
             </div>
           </div>
@@ -1014,22 +1038,22 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.2</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.3</p>
             </div>
 
             <div class="side-card">
               <h3>Amigos</h3>
-              <p class="empty">Quem estiver online aparece com você na Praça Central e dentro dos mini jogos: abra o Hub — a conexão é automática — e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
+              <p class="empty">Quem estiver online aparece com você na Praça Central e dentro dos mini jogos: abra o Lobby — a conexão é automática — e converse pelo chat. Lista de amigos e contas vêm numa etapa seguinte.</p>
             </div>
 
             <div class="side-card">
               <h3>Próximas etapas do Pryx</h3>
               <div class="road">
                 <div><b>Catálogo de jogos</b><span class="tag">Disponível</span></div>
-                <div><b>Hub 3D para andar com o avatar</b><span class="tag">Disponível</span></div>
+                <div><b>Lobby 3D para andar com o avatar</b><span class="tag">Disponível</span></div>
                 <div><b>Editor de mapas</b><span class="tag">Em breve</span></div>
                 <div><b>Loja de itens do avatar</b><span class="tag">Em breve</span></div>
-                <div><b>Multiplayer no hub e nos mini jogos</b><span class="tag">Online</span></div>
+                <div><b>Multiplayer no lobby e nos mini jogos</b><span class="tag">Online</span></div>
                 <div><b>Contas e progresso no servidor</b><span class="tag">Depois</span></div>
               </div>
             </div>
@@ -1060,24 +1084,31 @@
     </div>
     <div id="errbox" role="alert"></div>
 
-    <!-- ALTERAÇÃO (atualizador automático de página): roda antes do jogo,
-         sem travar a entrada. A cada abertura (e ao voltar para a aba/app,
-         reconectar a internet ou entrar no hub) ele consulta
-         https://pryx.onrender.com/version.json em segundo plano; se houver
-         versão mais nova que a embutida, atualiza sozinho:
+    <!-- ALTERAÇÃO (botão Atualizar): roda antes do jogo, sem travar a
+         entrada. A cada abertura (e ao voltar para a aba/app, reconectar
+         a internet ou entrar no Lobby) ele consulta
+         https://pryx.onrender.com/version.json em segundo plano. Se houver
+         versão mais nova que a embutida, NÃO atualiza sozinho: aparece o
+         botão "Atualizar" logo abaixo do ícone de chat (no Lobby e nos
+         mini jogos, onde o chat está acessível) e a atualização só
+         acontece quando o jogador clica — nunca no meio de uma partida
+         sem o clique. Ao clicar:
          - no site oficial: recarrega uma única vez com ?v=<versão nova>;
          - no APK/arquivo local/outro endereço: baixa o HTML novo do site
            oficial e aplica na hora, na mesma origem, preservando avatar,
            perfil, moedas, XP e conquistas salvos no aparelho; se aplicar
            embutido não der, abre a versão oficial levando o salvamento.
-         Sem internet, com o servidor dormindo ou ainda sem o endpoint
-         /version.json, o jogador entra normalmente na versão atual e a
-         verificação é refeita depois. Proteção anti-loop por sessão:
-         nunca tenta a mesma versão duas vezes seguidas. -->
+         Enquanto atualiza, o botão mostra "Atualizando…" e fica
+         desabilitado; quando termina, a página já está na versão nova e
+         o botão some. Se falhar (sem internet, servidor dormindo), o
+         botão volta a ficar clicável para tentar de novo, sem travar o
+         jogo. Já estando na versão mais recente, o botão nem aparece.
+         Proteção anti-loop por sessão: nunca tenta a mesma versão duas
+         vezes seguidas sem um novo clique do jogador. -->
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.2";
+        var PRYX_VERSION = "1.1.3";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         var PRYX_OFFICIAL_HOST = "pryx.onrender.com";
         var AUTOSAVE_KEY = "plataforma-de-jogos:autosave:v1";
@@ -1181,46 +1212,83 @@
           } catch (e) { /* salvamento transferido ilegível: mantém o atual */ }
         }
 
-        /* ---------- aplicar a atualização ---------- */
+        /* ---------- aplicar a atualização (só pelo botão) ---------- */
         var updateInProgress = false;
         var stuckTimer = null;
-        function armStuckGuard(remote) {
+        /* ALTERAÇÃO (botão Atualizar): versão nova aguardando o clique;
+           null = já está na mais recente e o botão fica escondido */
+        var pendingRemote = null;
+        var updateRetryClearsAttempt = false;
+        function renderUpdateButton() {
+          var btn = document.getElementById("hub-update");
+          if (!btn) return;
+          btn.hidden = !pendingRemote;
+          btn.disabled = updateInProgress;
+          btn.textContent = updateInProgress ? "Atualizando…" : "Atualizar";
+          btn.title = pendingRemote
+            ? "Atualizar a Pryx para a v" + pendingRemote
+            : "Atualizar a Pryx";
+        }
+        function showUpdateAvailable(remote) {
+          pendingRemote = remote;
+          renderUpdateButton();
+        }
+        function hideUpdateButton() {
+          pendingRemote = null;
+          renderUpdateButton();
+        }
+        /* falha/travamento: o botão volta clicável para tentar de novo */
+        function updateFailed(remote, msg) {
+          clearTimeout(stuckTimer);
+          updateInProgress = false;
+          updateRetryClearsAttempt = true;
+          pendingRemote = remote;
+          renderUpdateButton();
+          showUpdateBanner(msg, true, true);
+        }
+        var updateBtn = document.getElementById("hub-update");
+        if (updateBtn) {
+          updateBtn.addEventListener("click", function () {
+            if (!pendingRemote || updateInProgress) return;
+            if (updateRetryClearsAttempt) {
+              /* novo clique depois de uma falha: libera a trava anti-loop
+                 só para esta tentativa pedida pelo jogador */
+              sessionRemove(ATTEMPT_KEY);
+              updateRetryClearsAttempt = false;
+            }
+            applyUpdate(pendingRemote);
+          });
+        }
+        function armStuckGuard(remote, ms) {
           clearTimeout(stuckTimer);
           stuckTimer = setTimeout(function () {
             /* se ainda estamos nesta página, a atualização não concluiu:
-               libera o jogador com um toque para tentar de novo */
-            updateInProgress = false;
-            showUpdateBanner(
-              "Não consegui concluir a atualização para a v" + remote + ". Toque aqui para abrir a versão nova.",
-              true, true,
-              function () {
-                sessionRemove(ATTEMPT_KEY);
-                applyUpdate(remote);
-              }
-            );
-          }, 20000);
+               o botão "Atualizar" volta clicável para tentar de novo */
+            updateFailed(remote,
+              "Não consegui concluir a atualização para a v" + remote + ". Toque em Atualizar, abaixo do chat, para tentar de novo.");
+          }, ms || 20000);
         }
         function applyUpdate(remote) {
           if (updateInProgress) return;
           if (sessionGet(ATTEMPT_KEY) === remote) {
             /* anti-loop: já tentou esta versão nesta sessão e a página
-               voltou antiga; não recarrega de novo */
-            showUpdateBanner(
-              "Nova versão v" + remote + " disponível — feche e abra a Pryx para atualizar.",
-              false, true,
-              function () {
-                sessionRemove(ATTEMPT_KEY);
-                applyUpdate(remote);
-              }
-            );
+               voltou antiga; não recarrega de novo sozinho — o botão
+               continua visível e um novo clique tenta outra vez */
+            updateFailed(remote,
+              "Nova versão v" + remote + " disponível — toque em Atualizar, abaixo do chat, para atualizar.");
             return;
           }
           updateInProgress = true;
+          renderUpdateButton(); /* botão vira "Atualizando…" desabilitado */
           sessionSet(ATTEMPT_KEY, remote);
           sessionSet(UPDATED_KEY, remote);
-          showUpdateBanner("Nova versão encontrada — atualizando a Pryx para a v" + remote + "…", true, false);
+          showUpdateBanner("Atualizando a Pryx para a v" + remote + "…", true, false);
           flushSave();
-          armStuckGuard(remote);
+          /* ALTERAÇÃO (botão Atualizar): no APK o download da versão nova
+             pode esperar o servidor acordar (~1 min) — o botão fica em
+             "Atualizando…" esse tempo todo e só volta clicável se a
+             atualização realmente não concluir */
+          armStuckGuard(remote, isOfficialPage() ? 20000 : 100000);
           setTimeout(function () {
             if (isOfficialPage()) reloadOfficial(remote);
             else applyEmbedded(remote);
@@ -1230,13 +1298,10 @@
           try {
             var url = new URL(location.href);
             if (url.searchParams.get("v") === remote) {
-              /* já recarregou com ?v=<versão nova> e voltou antigo: para aqui */
-              clearTimeout(stuckTimer);
-              updateInProgress = false;
-              showUpdateBanner(
-                "Nova versão v" + remote + " disponível — feche e abra a Pryx para atualizar.",
-                false, true
-              );
+              /* já recarregou com ?v=<versão nova> e voltou antigo: para
+                 aqui e devolve o botão clicável, sem loop de recargas */
+              updateFailed(remote,
+                "Nova versão v" + remote + " disponível — toque em Atualizar, abaixo do chat, para atualizar.");
               return;
             }
             url.searchParams.set("v", remote);
@@ -1338,7 +1403,11 @@
                 ? data.version.trim().replace(/^v/i, "") : "";
               if (!parseVersion(remote)) return;
               lastSuccessfulCheckAt = Date.now();
-              if (compareVersion(remote, PRYX_VERSION) > 0) applyUpdate(remote);
+              /* ALTERAÇÃO (botão Atualizar): versão nova só mostra o botão
+                 abaixo do chat; atualizar é decisão do jogador, no clique.
+                 Já na mais recente, o botão some/nem aparece. */
+              if (compareVersion(remote, PRYX_VERSION) > 0) showUpdateAvailable(remote);
+              else hideUpdateButton();
             })
             .catch(function () {
               checkInFlight = false;
@@ -1353,6 +1422,7 @@
         var label = document.getElementById("pryx-version-label");
         if (label) label.textContent = "Pryx v" + PRYX_VERSION;
         var updatedTo = sessionGet(UPDATED_KEY);
+        renderUpdateButton(); /* começa escondido; só aparece se houver versão nova */
         if (updatedTo === PRYX_VERSION) {
           sessionRemove(UPDATED_KEY);
           sessionRemove(ATTEMPT_KEY);
@@ -1485,7 +1555,7 @@
         { id: "profile", title: "Perfil completo", desc: "Salve seu perfil editado", xp: 20, coins: 10, done: false },
         { id: "photo", title: "Foto oficial", desc: "Baixe uma foto PNG do avatar", xp: 10, coins: 5, done: false },
         { id: "export", title: "Look guardado", desc: "Exporte o avatar em arquivo", xp: 10, coins: 5, done: false },
-        { id: "hub", title: "Primeiros passos", desc: "Entre no hub e ande pela praça com seu avatar", xp: 10, coins: 5, done: false },
+        { id: "hub", title: "Primeiros passos", desc: "Entre no lobby e ande pela praça com seu avatar", xp: 10, coins: 5, done: false },
         { id: "obby", title: "Rei do parkour", desc: "Complete o Parkour Neon", xp: 40, coins: 30, done: false },
         { id: "moedas", title: "Caçador de moedas", desc: "Pegue as 15 moedas antes do tempo acabar", xp: 35, coins: 30, done: false },
         { id: "aneis", title: "Velocista dos anéis", desc: "Complete a Corrida dos Anéis", xp: 35, coins: 25, done: false }
