@@ -11,7 +11,7 @@
          O atualizador compara com https://pryx.onrender.com/version.json
          a cada entrada; havendo versão mais nova, mostra o botão
          "Atualizar" abaixo do chat (só atualiza ao clicar). -->
-    <meta name="pryx-version" content="1.1.7" />
+    <meta name="pryx-version" content="1.1.12" />
     <!-- ALTERAÇÃO (PWA): instalável a partir do site oficial — manifesto,
          ícones e modo app em tela cheia (standalone). O servidor oficial
          serve /manifest.webmanifest, /sw.js e os ícones; dentro do APK
@@ -116,7 +116,7 @@
       }
       #stage{position:absolute;inset:0;touch-action:none;cursor:grab}
       #stage:active{cursor:grabbing}
-      #stage canvas{display:block}
+      #stage canvas{display:block;width:100%!important;height:100%!important}
       .stage-hud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}
       .stage-hud .who{background:rgba(13,15,26,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);border-radius:14px;padding:8px 14px}
       .stage-hud .who b{font-size:1.05rem} .stage-hud .who span{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
@@ -182,7 +182,10 @@
       .profile-head{display:flex;gap:16px;padding:0 22px;align-items:flex-end;margin-top:-52px;position:relative;z-index:2}
       .profile-head img{width:118px;height:118px;border-radius:26px;object-fit:cover;background:var(--panel2);border:4px solid var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.45)}
       .profile-head .names{padding-bottom:6px;min-width:0}
-      .profile-head h2{margin:0;font-size:1.6rem;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+      /* ALTERAÇÃO (perfil v1.1.12): nome principal fica na faixa
+         roxa do banner e o @ desce um pouquinho, pra parte preta,
+         sem ficar no meio da divisa entre as duas cores. */
+      .profile-head h2{margin:0 0 8px;font-size:1.6rem;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
       .profile-head .user{color:var(--muted);font-weight:700}
       .status-pill{display:inline-flex;align-items:center;gap:7px;margin-top:6px;font-size:.82rem;font-weight:800;padding:4px 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line)}
       .status-pill i{width:8px;height:8px;border-radius:50%;background:var(--lime)}
@@ -229,7 +232,7 @@
       }
       #hub-stage{position:absolute;inset:0;touch-action:none;cursor:grab}
       #hub-stage:active{cursor:grabbing}
-      #hub-stage canvas{display:block}
+      #hub-stage canvas{display:block;width:100%!important;height:100%!important}
       .hub-hud{
         position:absolute;left:14px;right:14px;top:12px;display:flex;align-items:flex-start;gap:10px;
         pointer-events:none;z-index:5;
@@ -374,6 +377,38 @@
         display:block;margin-top:5px;color:#fde68a;font-weight:800;line-height:1.35;
         font-size:clamp(.95rem,2.8vw,1.12rem);text-shadow:0 1px 10px rgba(0,0,0,.55);
       }
+
+      /* ALTERAÇÃO (chat v1.1.12): com o chat aberto, joystick e
+         botão Pular somem para não sobrepor o painel; o painel é fixo na
+         área visível real (--vvw/--vvh do visualViewport, que desconta o
+         teclado) e nunca passa da tela, em pé ou deitado. Sem blur atrás
+         do painel: backdrop-filter sobre o WebGL travava a digitação. */
+      .joystick,.jump-btn{transition:opacity .18s ease,visibility .18s}
+      body.chat-open .joystick,body.chat-open .jump-btn{
+        opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+      }
+      .mp-chat-panel{box-sizing:border-box;max-width:calc(100vw - 24px)}
+      body.chat-open .mp-chat-panel{
+        position:fixed;z-index:60;
+        right:max(12px,env(safe-area-inset-right,0px));
+        top:calc(max(12px,env(safe-area-inset-top,0px)) + 106px);
+        width:min(340px,calc(var(--vvw,100vw) - 24px));
+        max-height:calc(var(--vvh,100dvh) - 130px);
+        backdrop-filter:none;-webkit-backdrop-filter:none;
+        background:rgba(17,20,40,.97);
+      }
+      body.chat-open .mp-chat-panel .mp-chat-list{min-height:0}
+      body.chat-open .mp-chat-panel .mp-emotes{flex:none;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+      @media (orientation:landscape), (max-height:540px){
+        body.chat-open .mp-chat-panel{
+          top:max(10px,env(safe-area-inset-top,0px));
+          width:min(370px,calc(var(--vvw,100vw) - 24px));
+          max-height:calc(var(--vvh,100dvh) - 20px);
+          padding:11px;
+        }
+        body.chat-open .mp-chat-panel .mp-chat-list{margin:8px 0}
+        body.chat-open .mp-chat-panel .mp-emotes{margin-top:8px}
+      }
       @media (prefers-reduced-motion:reduce){
         .game-entry-banner{transform:translateY(-50%);transition:opacity .2s ease,visibility 0s linear .2s}
         .game-entry-banner.show{transform:translateY(-50%);transition:opacity .2s ease,visibility 0s}
@@ -438,6 +473,18 @@
         box-shadow:0 8px 20px rgba(74,222,128,.4);pointer-events:none;white-space:nowrap;
       }
       .mp-badge[hidden]{display:none}
+      /* ALTERAÇÃO (servidor acordando v1.1.12): contador discreto
+         no topo do hub/jogo, sem capturar toques — o jogo continua
+         jogável enquanto o servidor gratuito acorda */
+      .mp-waking{
+        position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top,0px));
+        transform:translateX(-50%);z-index:30;pointer-events:none;white-space:nowrap;
+        padding:9px 16px;border-radius:999px;font-weight:900;font-size:.88rem;color:#451a03;
+        background:linear-gradient(135deg,#fde68a,#fbbf24);border:1px solid rgba(255,255,255,.55);
+        box-shadow:0 8px 20px rgba(251,191,36,.4);font-variant-numeric:tabular-nums;
+      }
+      .mp-waking[hidden]{display:none}
+      body.in-mini-game .mp-waking{top:max(12px,env(safe-area-inset-top,0px))}
       /* ALTERAÇÃO (mini jogos online): placar ao vivo da sala, dentro da
          placa do hub — compacto para caber no celular sem cobrir o jogo */
       .mp-scoreboard{margin-top:8px;border-top:1px solid rgba(255,255,255,.16);padding-top:7px}
@@ -587,6 +634,12 @@
         .presets{grid-template-columns:repeat(4,1fr)}
         .stats{grid-template-columns:repeat(2,1fr)}
         .profile-head img{width:96px;height:96px}
+        /* ALTERAÇÃO (perfil v1.1.12): no celular o @ ficava bem
+           na divisa roxo/preto; desce o bloco de nomes (o nome principal,
+           com a folga acima, continua no roxo) e reserva o espaço embaixo
+           pra não encostar na bio. */
+        .profile-head{margin-bottom:18px}
+        .profile-head .names{position:relative;top:18px}
         .stage-card{height:52dvh}
         .hint{display:none}
         .topbar{flex-wrap:wrap}
@@ -877,6 +930,9 @@
           </div>
           <!-- ALTERAÇÃO: mensagens recentes do chat sobre o hub, sem cobrir os controles -->
           <div class="mp-feed" id="mp-feed" aria-live="polite"></div>
+          <!-- ALTERAÇÃO (servidor acordando): contador do tempo estimado
+               para o servidor gratuito acordar; some ao conectar -->
+          <div class="mp-waking" id="mp-waking" hidden role="status"></div>
           <!-- ALTERAÇÃO (faixa de entrada): aparece ao entrar em qualquer
                mini jogo e some sozinha em 5 segundos -->
           <div class="game-entry-banner" id="game-entry-banner" hidden role="status" aria-live="polite">
@@ -1070,7 +1126,7 @@
               <!-- ALTERAÇÃO: salvamento automático no navegador -->
               <p class="session-note"><span id="autosave-status-profile">Salvamento automático ativado neste navegador.</span></p>
               <!-- ALTERAÇÃO (atualizador automático): versão atual, discreta no perfil -->
-              <p class="session-note" id="pryx-version-label">Pryx v1.1.7</p>
+              <p class="session-note" id="pryx-version-label">Pryx v1.1.12</p>
             </div>
 
             <div class="side-card">
@@ -1160,7 +1216,7 @@
     <script>
       (function () {
         "use strict";
-        var PRYX_VERSION = "1.1.7";
+        var PRYX_VERSION = "1.1.12";
         var PRYX_OFFICIAL_ORIGIN = "https://pryx.onrender.com";
         /* ALTERAÇÃO (v1.1.5): padrão da URL direta do APK nas releases;
            usado quando o version.json não traz "apkDownload" */
@@ -4030,6 +4086,7 @@
           sfx("click");
         }
       }
+      var hubFrameCount = 0;
       function hubFrame(now) {
         if (!hubRunning || !pryxIsCurrentInstance()) return; /* idem: sem loop duplicado */
         requestAnimationFrame(hubFrame);
@@ -4134,18 +4191,44 @@
             hubSun.position.set(player.pos.x + 22, player.pos.y + 32, player.pos.z + 14);
             hubSun.target.position.copy(player.pos);
           }
-          hubRenderer.render(hubScene, hubCamera);
+          /* ALTERAÇÃO (chat): com o painel aberto renderiza 1 a cada 3
+             quadros (~20fps) — lógica e online seguem normais, mas sobra
+             fôlego para o teclado/digitação não travar na horizontal. */
+          hubFrameCount++;
+          if (!(typeof mpChatOpen !== "undefined" && mpChatOpen) || hubFrameCount % 3 === 0) {
+            hubRenderer.render(hubScene, hubCamera);
+          }
         } catch (err) { /* mantém o loop vivo */ }
       }
+      var hubLastW = 0, hubLastH = 0, hubResizeQueued = false;
       function resizeHub() {
-        if (!hubRenderer) return;
-        var el = $("hub-stage");
-        var w = el.clientWidth || 800, h = el.clientHeight || 520;
-        hubRenderer.setSize(w, h);
+        if (!hubRenderer || hubResizeQueued) return;
+        hubResizeQueued = true;
+        /* ALTERAÇÃO (chat): agrupa os resize num quadro só; com o chat
+           aberto, mudança só de altura é o teclado abrindo/fechando —
+           não redimensiona o canvas WebGL (era o que travava digitar
+           na horizontal); largura/orientação nova continua valendo. */
+        requestAnimationFrame(function () {
+          hubResizeQueued = false;
+          if (!hubRenderer) return;
+          var el = $("hub-stage");
+          var w = el.clientWidth || 800, h = el.clientHeight || 520;
+          if (w === hubLastW && h === hubLastH) return;
+          if (typeof mpChatOpen !== "undefined" && mpChatOpen && w === hubLastW) return;
+          hubLastW = w; hubLastH = h;
+          hubRenderer.setSize(w, h, false);
         hubCamera.aspect = w / h;
-        /* ALTERAÇÃO: só usa a distância padrão se o jogador não deu zoom (pinça/rolagem) */
-        if (!hubCamDistCustom) camDistHub = hubCamera.aspect < 0.8 ? 12.5 : 9.5;
+        /* ALTERAÇÃO (câmera v1.1.12): FOV/distância por formato da
+           tela. Em pé o campo horizontal é estreito, então abre o FOV e
+           afasta; deitado mantém o avatar e o cenário enquadrados. O CSS
+           do canvas em 100% impede o buffer de alta densidade (pixelRatio)
+           de ser exibido maior que a tela, que era o zoom/corte. */
+        if (hubCamera.aspect < 0.65) { hubCamera.fov = 62; if (!hubCamDistCustom) camDistHub = 14; }
+        else if (hubCamera.aspect < 0.9) { hubCamera.fov = 58; if (!hubCamDistCustom) camDistHub = 12.8; }
+        else if (hubCamera.aspect < 1.4) { hubCamera.fov = 55; if (!hubCamDistCustom) camDistHub = 11; }
+        else { hubCamera.fov = 52; if (!hubCamDistCustom) camDistHub = 10.2; }
         hubCamera.updateProjectionMatrix();
+        });
       }
       function drawNameTag() {
         var ctx = nameTagCanvas.getContext("2d");
@@ -4394,6 +4477,66 @@
       function mpSetStatus(text, mode) {
         mpStatusText = text; mpUiMode = mode || mpUiMode;
         mpRenderPlayers();
+      }
+      /* ALTERAÇÃO (servidor acordando v1.1.12): enquanto o
+         servidor gratuito (Render) ainda está acordando, mostra
+         "Servidor acordando em Xs" com contagem regressiva estimada
+         (~60s, tempo típico de cold start do plano gratuito). Só
+         aparece se a conexão demorar mais de 2,5s — servidor já
+         acordado conecta antes disso e o contador nem aparece. Some
+         assim que o WebSocket abre ou o /health responde, e nunca
+         trava o jogo (banner sem captura de toque, timers leves). */
+      var MP_WAKE_ESTIMATE_MS = 60000, MP_WAKE_SHOW_AFTER_MS = 2500;
+      var mpWakeStartedAt = 0, mpWakeDeadline = 0, mpWakeTimer = null;
+      var mpWakeHealthGen = 0;
+      function mpWakeFormat(ms) {
+        var sec = Math.max(1, Math.ceil(ms / 1000));
+        if (sec < 60) return sec + "s";
+        var min = Math.floor(sec / 60), rest = sec % 60;
+        return min + "min" + (rest ? " " + rest + "s" : "");
+      }
+      function mpWakeRender() {
+        var el = $("mp-waking");
+        if (!el || !mpWakeStartedAt) return;
+        var now = Date.now();
+        if (now - mpWakeStartedAt < MP_WAKE_SHOW_AFTER_MS) { el.hidden = true; return; }
+        /* passou da estimativa e ainda não acordou: prorroga de 15 em
+           15s em vez de ficar travado no zero */
+        while (mpWakeDeadline <= now) mpWakeDeadline += 15000;
+        el.textContent = "Servidor acordando em " + mpWakeFormat(mpWakeDeadline - now);
+        el.hidden = false;
+      }
+      function mpWakeStart(url) {
+        var host = "";
+        try { host = new URL(url).hostname; } catch (e) {}
+        if (host !== "pryx.onrender.com") { mpWakeStop(); return; }
+        if (mpWakeStartedAt) return; /* reconexão: mantém a contagem */
+        mpWakeStartedAt = Date.now();
+        mpWakeDeadline = mpWakeStartedAt + MP_WAKE_ESTIMATE_MS;
+        mpWakeRender();
+        clearInterval(mpWakeTimer);
+        mpWakeTimer = setInterval(mpWakeRender, 250);
+        /* sonda /health em paralelo: responde rápido se já acordado
+           (contador nem aparece) e só responde ao acordar, se dormia */
+        var gen = ++mpWakeHealthGen;
+        try {
+          fetch("https://pryx.onrender.com/health?t=" + Date.now(),
+                { cache: "no-store" }).then(function (res) {
+            if (gen === mpWakeHealthGen && res && res.ok) mpWakeStop();
+          }).catch(function () {
+            /* sem internet o /health falha na hora: não é servidor
+               dormindo, então o contador não fica mentindo na tela */
+            if (gen === mpWakeHealthGen &&
+                Date.now() - mpWakeStartedAt < MP_WAKE_SHOW_AFTER_MS) mpWakeStop();
+          });
+        } catch (e) { /* sem fetch, vale só o WebSocket */ }
+      }
+      function mpWakeStop() {
+        mpWakeStartedAt = 0; mpWakeDeadline = 0;
+        mpWakeHealthGen++;
+        clearInterval(mpWakeTimer); mpWakeTimer = null;
+        var el = $("mp-waking");
+        if (el) el.hidden = true;
       }
       function mpRenderPlayers() {
         var n = mpWelcomed ? mpRemotes.length + 1 : 0;
@@ -4653,6 +4796,7 @@
       function mpConnect(rawUrl, autoProbe, isReconnect) {
         var url = mpNormalizeUrl(rawUrl);
         if (!url) {
+          mpWakeStop();
           mpSetStatus("Endereço do servidor inválido; você continua solo.", "solo");
           toast("URL do servidor inválida");
           return;
@@ -4673,6 +4817,7 @@
         mpClearRemotes();
         mpClearRoomCounts(); /* ALTERAÇÃO (v1.1.6): sem número velho ao reconectar */
         mpSetStatus("Conectando... se o servidor estava dormindo, pode levar cerca de 1 minuto para acordar.", "connecting");
+        mpWakeStart(url); /* ALTERAÇÃO (servidor acordando): contador */
         var ws;
         try { ws = new WebSocket(url); }
         catch (e) { mpHandleClose(gen); return; }
@@ -4680,6 +4825,7 @@
         ws.onopen = function () {
           if (gen !== mpGen) return;
           mpAttempt = 0;
+          mpWakeStop(); /* ALTERAÇÃO (servidor acordando): acordou, some */
           mpSetStatus("Conectado! Entrando…", "connecting");
           mpSendJoin();
         };
@@ -4702,10 +4848,12 @@
         mpClearRoomCounts(); /* ALTERAÇÃO (v1.1.6): caiu, plaquinhas somem */
         mpRenderPlayers();
         if (!mpWantConnected) {
+          mpWakeStop();
           mpSetStatus("Você está jogando solo.", "solo");
           return;
         }
         if (mpAutoProbe) {
+          mpWakeStop();
           /* a página veio de uma hospedagem comum, sem servidor do jogo:
              fica solo, sem erro e sem tentar de novo sozinho */
           mpWantConnected = false; mpAutoProbe = false;
@@ -4721,6 +4869,7 @@
         }, delay * 1000);
       }
       function mpDisconnect() {
+        mpWakeStop(); /* ALTERAÇÃO (servidor acordando) */
         var was = mpWantConnected;
         mpWantConnected = false; mpAutoProbe = false;
         clearTimeout(mpReconnectTimer);
@@ -4784,6 +4933,31 @@
          o layout e sem rolar a página. Mensagem nova com o painel fechado
          acende o contador no ícone. */
       var mpChatOpen = false, mpChatUnread = 0;
+      /* ALTERAÇÃO (chat): publica a área visível real (sem teclado) em
+         --vvw/--vvh, no máximo 1x por quadro, para o painel caber em
+         pé e deitado sem partes fora da tela. */
+      var mpVvQueued = false;
+      function mpChatViewportVars() {
+        if (mpVvQueued) return;
+        mpVvQueued = true;
+        requestAnimationFrame(function () {
+          mpVvQueued = false;
+          var vv = window.visualViewport;
+          var w = vv ? vv.width : window.innerWidth;
+          var h = vv ? vv.height : window.innerHeight;
+          document.documentElement.style.setProperty("--vvw", w + "px");
+          document.documentElement.style.setProperty("--vvh", h + "px");
+        });
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", mpChatViewportVars);
+        window.visualViewport.addEventListener("scroll", mpChatViewportVars);
+      }
+      window.addEventListener("resize", mpChatViewportVars);
+      window.addEventListener("orientationchange", function () {
+        mpChatViewportVars(); setTimeout(mpChatViewportVars, 320);
+      });
+      mpChatViewportVars();
       function mpChatBadgeRender() {
         var badge = $("hub-chat-badge");
         badge.hidden = mpChatUnread <= 0;
@@ -4796,6 +4970,18 @@
         toggle.setAttribute("aria-expanded", String(open));
         toggle.setAttribute("aria-label", open ? "Fechar chat" : "Abrir chat");
         $("hub-card").classList.toggle("chat-open", open);
+        /* ALTERAÇÃO (chat): body.chat-open oculta joystick/Pular e fixa
+           o painel na área visível; zera o movimento para o avatar não
+           andar sozinho com os controles ocultos. */
+        document.body.classList.toggle("chat-open", open);
+        if (open) {
+          keys = {}; joyVec.x = 0; joyVec.y = 0; jumpQueued = false;
+          var knob = $("joystick-knob");
+          if (knob) knob.style.transform = "translate(-50%,-50%)";
+          mpChatViewportVars();
+        } else {
+          setTimeout(resizeHub, 60); /* teclado fechou: canvas volta ao tamanho certo */
+        }
         if (open) {
           mpChatUnread = 0; mpChatBadgeRender();
           var list = $("mp-chat-list");
